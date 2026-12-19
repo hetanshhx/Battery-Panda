@@ -66,7 +66,12 @@ class AppUsageRepository(private val context: Context) {
 
         val apps = filtered.mapNotNull { stat ->
             val appInfo = runCatching {
-                pm.getApplicationInfo(stat.packageName, PackageManager.ApplicationInfoFlags.of(0))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getApplicationInfo(stat.packageName, PackageManager.ApplicationInfoFlags.of(0))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getApplicationInfo(stat.packageName, 0)
+                }
             }.getOrNull()
 
             val isSystemOnly = appInfo != null &&

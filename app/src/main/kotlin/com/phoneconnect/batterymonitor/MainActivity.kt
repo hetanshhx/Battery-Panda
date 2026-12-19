@@ -51,13 +51,19 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(uiState.settings.colorProfile) {
                 val iconRes = uiState.settings.colorProfile.mipmapRes()
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    setTaskDescription(
-                        ActivityManager.TaskDescription.Builder()
-                            .setLabel("Battery Panda")
-                            .setIcon(iconRes)
-                            .build()
-                    )
+                val taskDescription = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ActivityManager.TaskDescription.Builder()
+                        .setLabel("Battery Panda")
+                        .setIcon(iconRes)
+                        .build()
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    @Suppress("DEPRECATION")
+                    ActivityManager.TaskDescription("Battery Panda", iconRes)
+                } else {
+                    null
+                }
+                if (taskDescription != null) {
+                    setTaskDescription(taskDescription)
                 }
             }
 
