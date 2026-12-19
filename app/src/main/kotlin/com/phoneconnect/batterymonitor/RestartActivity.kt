@@ -53,22 +53,18 @@ class RestartActivity : Activity() {
             }
 
         // Wait for PackageManager/ActivityTaskManager to finish component-change cleanup
-        // before launching the new MainActivity task.
+        // before launching MainActivity directly (MainActivity is always enabled).
         Handler(Looper.getMainLooper()).postDelayed({
-            val relaunchIntent = Intent.makeRestartActivityTask(ComponentName(this, targetAlias))
-            val launched = runCatching { startActivity(relaunchIntent) }.isSuccess
-            if (!launched) {
-                val fallbackIntent = Intent.makeRestartActivityTask(
-                    ComponentName(this, MainActivity::class.java)
-                )
-                runCatching { startActivity(fallbackIntent) }
-            }
-            finish()
+            val relaunchIntent = Intent.makeRestartActivityTask(
+                ComponentName(this, MainActivity::class.java)
+            )
+            runCatching { startActivity(relaunchIntent) }
+            finishAndRemoveTask()
         }, RELAUNCH_DELAY_MS)
     }
 
     companion object {
         const val EXTRA_TARGET_ALIAS = "extra_target_alias"
-        private const val RELAUNCH_DELAY_MS = 1000L
+        private const val RELAUNCH_DELAY_MS = 1200L
     }
 }

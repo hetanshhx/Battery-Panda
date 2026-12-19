@@ -209,6 +209,102 @@ class BatteryHistoryStore(context: Context) {
         prefs.edit().putString(KEY_SAMPLES, array.toString()).apply()
     }
 
+    @Synchronized
+    fun saveDailyUsageCache(summaries: List<AppUsageSummary>, allowedDateKeys: Set<String>) {
+        val existing = loadDailyUsageCacheMap().toMutableMap()
+        summaries.forEach { summary ->
+            if (summary.dateKey.isNotBlank() && summary.apps.isNotEmpty()) {
+                existing[summary.dateKey] = summary
+            }
+        }
+        // Keep only the last 7 days
+        val pruned = existing.filterKeys { it in allowedDateKeys }
+        val root = JSONArray()
+        pruned.values.forEach { s ->
+            val appsArr = JSONArray()
+            s.apps.forEach { app ->
+                appsArr.put(
+                    JSONObject().apply {
+                        put("pkg", app.packageName)
+                        put("name", app.appName)
+                        put("fg", app.foregroundTimeMs)
+                        put("bg", app.backgroundServiceTimeMs)
+                        put("wk", app.wakeupCount)
+                        put("rx", app.networkRxBytes)
+                        put("tx", app.networkTxBytes)
+                        put("sh", app.usageSharePercent.toDouble())
+                        put("mah", app.estimatedDrainMah.toDouble())
+                        put("pct", app.estimatedDrainPercent.toDouble())
+                        put("last", app.lastTimeUsedMs)
+                    }
+                )
+            }
+            root.put(
+                JSONObject().apply {
+                    put("dk", s.dateKey)
+                    put("dl", s.dayLabel)
+                    put("fdl", s.fullDateLabel)
+                    put("sot", s.totalScreenOnTimeMs)
+                    put("tw", s.totalWakeups)
+                    put("tn", s.totalNetworkBytes)
+                    put("tmah", s.totalEstimatedDrainMah.toDouble())
+                    put("tpct", s.totalEstimatedDrainPercent.toDouble())
+                    put("apps", appsArr)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_DAILY_USAGE_CACHE, root.toString()).apply()
+    }
+
+    fun loadDailyUsageCacheMap(): Map<String, AppUsageSummary> {
+        val raw = prefs.getString(KEY_DAILY_USAGE_CACHE, null) ?: return emptyMap()
+        return runCatching {
+            val root = JSONArray(raw)
+            buildMap {
+                for (i in 0 until root.length()) {
+                    val obj = root.getJSONObject(i)
+                    val dateKey = obj.getString("dk")
+                    val appsArr = obj.getJSONArray("apps")
+                    val apps = buildList(appsArr.length()) {
+                        for (j in 0 until appsArr.length()) {
+                            val a = appsArr.getJSONObject(j)
+                            add(
+                                AppUsageItem(
+                                    packageName = a.getString("pkg"),
+                                    appName = a.getString("name"),
+                                    icon = null,
+                                    foregroundTimeMs = a.getLong("fg"),
+                                    backgroundServiceTimeMs = a.getLong("bg"),
+                                    wakeupCount = a.getInt("wk"),
+                                    networkRxBytes = a.getLong("rx"),
+                                    networkTxBytes = a.getLong("tx"),
+                                    usageSharePercent = a.getDouble("sh").toFloat(),
+                                    estimatedDrainMah = a.getDouble("mah").toFloat(),
+                                    estimatedDrainPercent = a.getDouble("pct").toFloat(),
+                                    lastTimeUsedMs = a.getLong("last")
+                                )
+                            )
+                        }
+                    }
+                    put(
+                        dateKey,
+                        AppUsageSummary(
+                            dateKey = dateKey,
+                            dayLabel = obj.optString("dl", dateKey),
+                            fullDateLabel = obj.optString("fdl", dateKey),
+                            totalScreenOnTimeMs = obj.getLong("sot"),
+                            totalWakeups = obj.getInt("tw"),
+                            totalNetworkBytes = obj.getLong("tn"),
+                            totalEstimatedDrainMah = obj.getDouble("tmah").toFloat(),
+                            totalEstimatedDrainPercent = obj.optDouble("tpct", 0.0).toFloat(),
+                            apps = apps
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
     companion object {
         private const val PREFS_NAME = "battery_panda_prefs"
         private const val KEY_SAMPLES = "battery_samples"
@@ -223,6 +319,7 @@ class BatteryHistoryStore(context: Context) {
         private const val KEY_DESIGN_CAPACITY_OVERRIDE = "design_capacity_override"
         private const val KEY_HIGH_TEMP_ALERT = "high_temp_alert"
         private const val KEY_HIGH_TEMP_THRESHOLD = "high_temp_threshold"
+        private const val KEY_DAILY_USAGE_CACHE = "daily_usage_cache_7d"
         private const val MAX_SAMPLES = 720
     }
 }

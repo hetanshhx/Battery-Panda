@@ -90,7 +90,7 @@ class BatteryRepository(
 
         val plugged = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
         val plugTypeLabel = when (plugged) {
-            BatteryManager.BATTERY_PLUGGED_AC -> "AC FAST"
+            BatteryManager.BATTERY_PLUGGED_AC -> "AC"
             BatteryManager.BATTERY_PLUGGED_USB -> "USB"
             BatteryManager.BATTERY_PLUGGED_WIRELESS -> "WIRELESS"
             BatteryManager.BATTERY_PLUGGED_DOCK -> "DOCK"
@@ -171,18 +171,11 @@ class BatteryRepository(
             "TELEMETRY // STANDBY"
         }
 
-        val chargingProtocol = if (isCharging) {
-            detectChargingProtocol(plugged, livePowerWatts, voltageVolts)
-        } else {
-            null
-        }
-
         return BatterySnapshot(
             level = level,
             isCharging = isCharging,
             statusLabel = statusLabel,
             plugTypeLabel = plugTypeLabel,
-            chargingProtocol = chargingProtocol,
             healthLabel = healthLabel,
             isHealthy = isHealthy,
             healthPercent = healthPercent,
@@ -244,29 +237,5 @@ class BatteryRepository(
         val etaText = if (h > 0) "${h}h ${m}m" else "${m}m"
 
         return ratePerHour to etaText
-    }
-
-    private fun detectChargingProtocol(
-        plugged: Int,
-        powerWatts: Float?,
-        voltageVolts: Float
-    ): String {
-        val watts = powerWatts ?: 0f
-        return when (plugged) {
-            BatteryManager.BATTERY_PLUGGED_WIRELESS -> {
-                if (watts >= 10f) "Fast Wireless Qi" else "Wireless Qi"
-            }
-            BatteryManager.BATTERY_PLUGGED_USB -> {
-                if (watts >= 7.5f) "USB Fast" else "USB-C / PC"
-            }
-            BatteryManager.BATTERY_PLUGGED_AC -> when {
-                watts >= 22f || voltageVolts >= 8.5f -> "Super Fast PD / PPS"
-                watts >= 12f -> "Fast Charge (PD/QC)"
-                watts > 0.5f -> "Standard AC"
-                else -> "AC Adapter"
-            }
-            BatteryManager.BATTERY_PLUGGED_DOCK -> "Dock"
-            else -> "Charging"
-        }
     }
 }

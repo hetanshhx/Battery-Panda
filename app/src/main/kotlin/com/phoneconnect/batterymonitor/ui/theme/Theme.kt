@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.phoneconnect.batterymonitor.data.NothingColorProfile
 
 data class NothingPalette(
@@ -45,7 +46,7 @@ fun BatteryMonitorTheme(
     content: @Composable () -> Unit
 ) {
     val accent = Color(if (darkTheme) colorProfile.darkAccentHex else colorProfile.lightAccentHex)
-    val onAccent = if (darkTheme && colorProfile == NothingColorProfile.GLYPH_MONO) {
+    val onAccent = if (accent.luminance() > 0.45f) {
         Color(0xFF0B0B0E)
     } else {
         Color.White

@@ -161,8 +161,7 @@ class BatteryMonitorService : Service() {
         val tempText = String.format(Locale.US, "%.1f°C", snapshot.temperatureCelsius)
         val currentText = if (snapshot.currentMa != null && snapshot.currentMa != 0) "${snapshot.currentMa} mA" else "-- mA"
         val healthText = snapshot.healthPercent?.let { "$it% (${snapshot.healthLabel})" } ?: "Pending"
-        val plugOrProtocol = snapshot.chargingProtocol ?: snapshot.plugTypeLabel
-        val title = "${snapshot.level}% • ${snapshot.statusLabel} ($plugOrProtocol)"
+        val title = "${snapshot.level}% • ${snapshot.statusLabel} (${snapshot.plugTypeLabel})"
         val content = "Health: $healthText • $tempText • $currentText"
 
         return NotificationCompat.Builder(this, CHANNEL_ID)

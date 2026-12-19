@@ -13,6 +13,9 @@ import android.os.Build
 import android.os.Process
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 class AppUsageRepository(private val context: Context) {
 
@@ -37,23 +40,113 @@ class AppUsageRepository(private val context: Context) {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
+    suspend fun loadLast7DaysUsage(
+        estimatedHourlyDrainMah: Float = 380f,
+        estimatedBatteryCapacityMah: Float = 4500f,
+        historyStore: BatteryHistoryStore
+    ): List<AppUsageSummary> = withContext(Dispatchers.IO) {
+        if (!hasUsageAccessPermission()) return@withContext emptyList()
+
+        val pm = appContext.packageManager
+        val cachedByDate = historyStore.loadDailyUsageCacheMap()
+        val dateKeyFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val shortDayFmt = SimpleDateFormat("EEE", Locale.getDefault())
+        val fullDayFmt = SimpleDateFormat("EEE, MMM d", Locale.getDefault())
+        val now = System.currentTimeMillis()
+
+        val days = (0..6).map { daysAgo ->
+            val cal = Calendar.getInstance().apply {
+                timeInMillis = now
+                add(Calendar.DAY_OF_YEAR, -daysAgo)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val startTime = cal.timeInMillis
+            val endTime = if (daysAgo == 0) now else (startTime + 86_400_000L - 1L)
+            val dateKey = dateKeyFmt.format(cal.time)
+            val dayLabel = when (daysAgo) {
+                0 -> "Today"
+                1 -> "Yesterday"
+                else -> shortDayFmt.format(cal.time)
+            }
+            val fullLabel = fullDayFmt.format(cal.time)
+
+            val fresh = queryDaySummary(
+                startTime = startTime,
+                endTime = endTime,
+                dateKey = dateKey,
+                dayLabel = dayLabel,
+                fullDateLabel = fullLabel,
+                estimatedHourlyDrainMah = estimatedHourlyDrainMah,
+                estimatedBatteryCapacityMah = estimatedBatteryCapacityMah
+            )
+
+            if (fresh.apps.isNotEmpty() || daysAgo == 0) {
+                fresh
+            } else {
+                val cached = cachedByDate[dateKey]
+                if (cached != null) {
+                    cached.copy(
+                        dayLabel = dayLabel,
+                        fullDateLabel = fullLabel,
+                        apps = cached.apps.map { item ->
+                            item.copy(icon = runCatching { pm.getApplicationIcon(item.packageName) }.getOrNull())
+                        }
+                    )
+                } else {
+                    fresh
+                }
+            }
+        }
+
+        val allowedKeys = days.map { it.dateKey }.toSet()
+        historyStore.saveDailyUsageCache(days, allowedKeys)
+        days
+    }
+
     suspend fun loadUsageSummary(
         hoursBack: Int = 24,
         estimatedHourlyDrainMah: Float = 380f,
         estimatedBatteryCapacityMah: Float = 4500f
     ): AppUsageSummary = withContext(Dispatchers.IO) {
         if (!hasUsageAccessPermission()) return@withContext AppUsageSummary()
-
-        val usageStatsManager = appContext.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val endTime = System.currentTimeMillis()
         val startTime = endTime - hoursBack * 3_600_000L
+        queryDaySummary(
+            startTime = startTime,
+            endTime = endTime,
+            dateKey = "",
+            dayLabel = "Today",
+            fullDateLabel = "",
+            estimatedHourlyDrainMah = estimatedHourlyDrainMah,
+            estimatedBatteryCapacityMah = estimatedBatteryCapacityMah
+        )
+    }
+
+    private fun queryDaySummary(
+        startTime: Long,
+        endTime: Long,
+        dateKey: String,
+        dayLabel: String,
+        fullDateLabel: String,
+        estimatedHourlyDrainMah: Float,
+        estimatedBatteryCapacityMah: Float
+    ): AppUsageSummary {
+        val usageStatsManager = appContext.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
 
         val stats = usageStatsManager.queryAndAggregateUsageStats(startTime, endTime)
         val (screenOnMs, wakeupsByPkg) = querySystemEvents(usageStatsManager, startTime, endTime)
         val networkByUid = queryNetworkByUid(startTime, endTime)
 
         if (stats.isNullOrEmpty()) {
-            return@withContext AppUsageSummary(totalScreenOnTimeMs = screenOnMs)
+            return AppUsageSummary(
+                dateKey = dateKey,
+                dayLabel = dayLabel,
+                fullDateLabel = fullDateLabel,
+                totalScreenOnTimeMs = screenOnMs
+            )
         }
 
         val pm = appContext.packageManager
@@ -114,11 +207,15 @@ class AppUsageRepository(private val context: Context) {
         }
 
         val resolvedScreenOnMs = if (screenOnMs > 0L) screenOnMs else totalForegroundMs
-        AppUsageSummary(
+        return AppUsageSummary(
+            dateKey = dateKey,
+            dayLabel = dayLabel,
+            fullDateLabel = fullDateLabel,
             totalScreenOnTimeMs = resolvedScreenOnMs,
             totalWakeups = apps.sumOf { it.wakeupCount },
             totalNetworkBytes = apps.sumOf { it.totalNetworkBytes },
             totalEstimatedDrainMah = apps.sumOf { it.estimatedDrainMah.toDouble() }.toFloat(),
+            totalEstimatedDrainPercent = apps.sumOf { it.estimatedDrainPercent.toDouble() }.toFloat(),
             apps = apps
         )
     }

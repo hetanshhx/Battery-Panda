@@ -15,18 +15,18 @@ enum class NothingColorProfile(
     val lightAccentHex: Long,
     val aliasName: String
 ) {
-    NOTHING_RED("Nothing Red", 0xFFD71921, 0xFFD71921, "com.phoneconnect.batterymonitor.MainActivityNothingRed"),
-    GLYPH_MONO("Glyph Mono", 0xFFFFFFFF, 0xFF141418, "com.phoneconnect.batterymonitor.MainActivityGlyphMono"),
-    PHOSPHOR_AMBER("Amber", 0xFFFF9F0A, 0xFFD97706, "com.phoneconnect.batterymonitor.MainActivityPhosphorAmber"),
-    MATRIX_GREEN("Matrix", 0xFF00D166, 0xFF0F9D58, "com.phoneconnect.batterymonitor.MainActivityMatrixGreen"),
-    COBALT_BLUE("Cobalt", 0xFF3B82F6, 0xFF1D4ED8, "com.phoneconnect.batterymonitor.MainActivityCobaltBlue"),
-    ELECTRIC_VIOLET("Violet", 0xFF9D4EDD, 0xFF7E22CE, "com.phoneconnect.batterymonitor.MainActivityElectricViolet"),
-    CYBER_CYAN("Cyan", 0xFF06B6D4, 0xFF0891B2, "com.phoneconnect.batterymonitor.MainActivityCyberCyan"),
-    CORAL_PINK("Coral", 0xFFFF4D6D, 0xFFE11D48, "com.phoneconnect.batterymonitor.MainActivityCoralPink"),
-    SOLAR_YELLOW("Solar", 0xFFFACC15, 0xFFCA8A04, "com.phoneconnect.batterymonitor.MainActivitySolarYellow"),
-    MINT_PULSE("Mint", 0xFF2DD4BF, 0xFF0D9488, "com.phoneconnect.batterymonitor.MainActivityMintPulse"),
-    CRIMSON_ROSE("Crimson", 0xFFF43F5E, 0xFFBE123C, "com.phoneconnect.batterymonitor.MainActivityCrimsonRose"),
-    TITANIUM_SLATE("Slate", 0xFF94A3B8, 0xFF475569, "com.phoneconnect.batterymonitor.MainActivityTitaniumSlate");
+    NOTHING_RED("Crimson Red", 0xFFD71921, 0xFFC81E28, "com.phoneconnect.batterymonitor.MainActivityNothingRed"),
+    GLYPH_MONO("Frost White", 0xFFFFFFFF, 0xFF141418, "com.phoneconnect.batterymonitor.MainActivityGlyphMono"),
+    PHOSPHOR_AMBER("Tangerine", 0xFFFF6D00, 0xFFE65100, "com.phoneconnect.batterymonitor.MainActivityPhosphorAmber"),
+    SOLAR_YELLOW("Solar Gold", 0xFFFFD600, 0xFFC79A00, "com.phoneconnect.batterymonitor.MainActivitySolarYellow"),
+    COBALT_BLUE("Deep Cobalt", 0xFF1E40AF, 0xFF1E3A8A, "com.phoneconnect.batterymonitor.MainActivityCobaltBlue"),
+    CYBER_CYAN("Sky Pulse", 0xFF38BDF8, 0xFF0284C7, "com.phoneconnect.batterymonitor.MainActivityCyberCyan"),
+    ELECTRIC_VIOLET("Neon Grape", 0xFFA855F7, 0xFF7E22CE, "com.phoneconnect.batterymonitor.MainActivityElectricViolet"),
+    CORAL_PINK("Bubblegum", 0xFFEC4899, 0xFFDB2777, "com.phoneconnect.batterymonitor.MainActivityCoralPink"),
+    MATRIX_GREEN("Mint Lime", 0xFF4ADE80, 0xFF16A34A, "com.phoneconnect.batterymonitor.MainActivityMatrixGreen"),
+    TITANIUM_SLATE("Forest Pine", 0xFF15803D, 0xFF166534, "com.phoneconnect.batterymonitor.MainActivityTitaniumSlate"),
+    MINT_PULSE("Ocean Teal", 0xFF14B8A6, 0xFF0F766E, "com.phoneconnect.batterymonitor.MainActivityMintPulse"),
+    CRIMSON_ROSE("Sunset Coral", 0xFFFF6B57, 0xFFE04836, "com.phoneconnect.batterymonitor.MainActivityCrimsonRose");
 
     fun foregroundDrawableRes(): Int = when (this) {
         NOTHING_RED -> R.drawable.ic_launcher_foreground_nothing_red
@@ -82,7 +82,6 @@ data class BatterySnapshot(
     val isCharging: Boolean = false,
     val statusLabel: String = "UNKNOWN",
     val plugTypeLabel: String = "BATTERY",
-    val chargingProtocol: String? = null,
     val healthLabel: String = "GOOD",
     val isHealthy: Boolean = true,
     val healthPercent: Int? = null, // null = CALCULATING...
@@ -131,9 +130,13 @@ data class AppUsageItem(
 }
 
 data class AppUsageSummary(
+    val dateKey: String = "",
+    val dayLabel: String = "Today",
+    val fullDateLabel: String = "",
     val totalScreenOnTimeMs: Long = 0L,
     val totalWakeups: Int = 0,
     val totalNetworkBytes: Long = 0L,
     val totalEstimatedDrainMah: Float = 0f,
+    val totalEstimatedDrainPercent: Float = 0f,
     val apps: List<AppUsageItem> = emptyList()
 )

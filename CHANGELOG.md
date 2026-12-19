@@ -2,6 +2,23 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [1.2.0] - 2026-12-19
+
+### Added
+- Clickable Stats cards with detailed telemetry dialogs and battery-preservation recommendations
+- **Battery Recommendations** card with real-time suggestions (Always-On Display, brightness, temperature, charge level, and drain rate)
+- Daily battery usage breakdown for the last 7 days with per-app estimated battery percentage and local 7-day caching
+- Per-app **Battery Options & Tips** dialog with a direct shortcut to Android App Battery Settings
+- 12 distinct color profiles (Crimson Red, Frost White, Tangerine, Solar Gold, Deep Cobalt, Sky Pulse, Neon Grape, Bubblegum, Mint Lime, Forest Pine, Ocean Teal, Sunset Coral)
+
+### Changed
+- Charging source strictly displays **AC**, **USB**, **WIRELESS**, **DOCK**, or **BATTERY** (removed protocol guessing)
+- Simplified terminology across Stats and Usage (**Live Charge / Live Draw**, **Battery Cycles**, **Wake-ups**, **Data Downloaded / Uploaded**, **Background Activity**, **Screen Time Share**)
+- Improved detail dialog row alignment and removed capacity redundancy between Battery Health and Battery Cycles
+
+### Fixed
+- Improved app restart reliability when switching colour profiles and launcher icons
+
 ## [1.1.0] - 2026-12-19
 
 ### Added

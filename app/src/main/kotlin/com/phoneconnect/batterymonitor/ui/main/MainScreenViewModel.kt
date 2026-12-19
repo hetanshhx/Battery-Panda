@@ -28,6 +28,8 @@ data class BatteryUiState(
     val settings: AppSettings = AppSettings(),
     val hasUsageAccess: Boolean = false,
     val usageSummary: AppUsageSummary = AppUsageSummary(),
+    val dailyUsageSummaries: List<AppUsageSummary> = emptyList(),
+    val selectedUsageDayIndex: Int = 0,
     val isLoadingUsage: Boolean = false
 )
 
@@ -38,7 +40,8 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
     private val appUsageRepository = AppUsageRepository(application)
 
     private val hasUsageAccess = MutableStateFlow(appUsageRepository.hasUsageAccessPermission())
-    private val usageSummary = MutableStateFlow(AppUsageSummary())
+    private val dailyUsageSummaries = MutableStateFlow<List<AppUsageSummary>>(emptyList())
+    private val selectedUsageDayIndex = MutableStateFlow(0)
     private val isLoadingUsage = MutableStateFlow(false)
     private var lastUsageRefreshMillis = 0L
 
@@ -47,7 +50,8 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
         historyStore.samples,
         historyStore.settings,
         hasUsageAccess,
-        usageSummary,
+        dailyUsageSummaries,
+        selectedUsageDayIndex,
         isLoadingUsage
     ) { values ->
         val snapshot = values[0] as BatterySnapshot
@@ -55,15 +59,20 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
         val samples = values[1] as List<BatterySample>
         val settings = values[2] as AppSettings
         val usageAccess = values[3] as Boolean
-        val summary = values[4] as AppUsageSummary
-        val loading = values[5] as Boolean
+        @Suppress("UNCHECKED_CAST")
+        val dailyList = values[4] as List<AppUsageSummary>
+        val dayIdx = (values[5] as Int).coerceIn(0, (dailyList.size - 1).coerceAtLeast(0))
+        val loading = values[6] as Boolean
+        val selectedSummary = dailyList.getOrNull(dayIdx) ?: AppUsageSummary()
 
         BatteryUiState(
             snapshot = snapshot,
             samples = samples,
             settings = settings,
             hasUsageAccess = usageAccess,
-            usageSummary = summary,
+            usageSummary = selectedSummary,
+            dailyUsageSummaries = dailyList,
+            selectedUsageDayIndex = dayIdx,
             isLoadingUsage = loading
         )
     }.stateIn(
@@ -155,10 +164,14 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun selectUsageDay(index: Int) {
+        selectedUsageDayIndex.value = index.coerceIn(0, 6)
+    }
+
     fun refreshUsageStats(force: Boolean = false) {
         val now = System.currentTimeMillis()
         if (!force &&
-            usageSummary.value.apps.isNotEmpty() &&
+            dailyUsageSummaries.value.isNotEmpty() &&
             now - lastUsageRefreshMillis < 30_000L
         ) {
             return
@@ -167,7 +180,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
             val granted = appUsageRepository.hasUsageAccessPermission()
             hasUsageAccess.value = granted
             if (!granted) {
-                usageSummary.value = AppUsageSummary()
+                dailyUsageSummaries.value = emptyList()
                 return@launch
             }
             isLoadingUsage.value = true
@@ -176,10 +189,10 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
             val drainRatePerHour = snapshot.drainRatePercentPerHour ?: 8.5f
             val hourlyDrainMah = (drainRatePerHour / 100f) * capacityMah
 
-            usageSummary.value = appUsageRepository.loadUsageSummary(
-                hoursBack = 24,
+            dailyUsageSummaries.value = appUsageRepository.loadLast7DaysUsage(
                 estimatedHourlyDrainMah = hourlyDrainMah.coerceIn(150f, 1200f),
-                estimatedBatteryCapacityMah = capacityMah.coerceIn(2000f, 10000f)
+                estimatedBatteryCapacityMah = capacityMah.coerceIn(2000f, 10000f),
+                historyStore = historyStore
             )
             lastUsageRefreshMillis = System.currentTimeMillis()
             isLoadingUsage.value = false
