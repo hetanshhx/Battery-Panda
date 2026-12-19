@@ -1,0 +1,77 @@
+package com.phoneconnect.batterymonitor
+
+import android.app.ActivityManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.phoneconnect.batterymonitor.data.ThemeMode
+import com.phoneconnect.batterymonitor.ui.main.MainScreen
+import com.phoneconnect.batterymonitor.ui.main.MainScreenViewModel
+import com.phoneconnect.batterymonitor.ui.theme.BatteryMonitorTheme
+import com.phoneconnect.batterymonitor.ui.theme.LocalNothingPalette
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        setContent {
+            val viewModel: MainScreenViewModel = viewModel()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            val isDark = when (uiState.settings.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+
+            LaunchedEffect(isDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    ) { isDark },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT
+                    ) { isDark }
+                )
+            }
+
+            LaunchedEffect(uiState.settings.colorProfile) {
+                val iconRes = uiState.settings.colorProfile.mipmapRes()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    setTaskDescription(
+                        ActivityManager.TaskDescription.Builder()
+                            .setLabel("Battery Panda")
+                            .setIcon(iconRes)
+                            .build()
+                    )
+                }
+            }
+
+            BatteryMonitorTheme(
+                darkTheme = isDark,
+                colorProfile = uiState.settings.colorProfile
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = LocalNothingPalette.current.canvas
+                ) {
+                    MainScreen(viewModel = viewModel)
+                }
+            }
+        }
+    }
+}
