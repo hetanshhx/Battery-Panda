@@ -1,9 +1,7 @@
 package com.phoneconnect.batterymonitor.ui.main
 
 import android.app.Application
-import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.phoneconnect.batterymonitor.data.AppSettings
@@ -115,23 +113,8 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
 
     fun applyLauncherIconAndRestart(profile: NothingColorProfile) {
         val app = getApplication<Application>()
-        val pm = app.packageManager
-        NothingColorProfile.entries.forEach { entry ->
-            val state = if (entry == profile) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
-            runCatching {
-                pm.setComponentEnabledSetting(
-                    ComponentName(app, entry.aliasName),
-                    state,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-        }
-        val restartIntent = Intent().apply {
-            component = ComponentName(app, profile.aliasName)
+        val restartIntent = Intent(app, com.phoneconnect.batterymonitor.RestartActivity::class.java).apply {
+            putExtra(com.phoneconnect.batterymonitor.RestartActivity.EXTRA_TARGET_ALIAS, profile.aliasName)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }
         runCatching { app.startActivity(restartIntent) }

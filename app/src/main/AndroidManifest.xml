@@ -26,6 +26,15 @@
             android:name=".MainActivity"
             android:exported="true" />
 
+        <activity
+            android:name=".RestartActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:process=":relaunch"
+            android:taskAffinity="com.batterypanda.app.relaunch"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity-alias
             android:name=".MainActivityNothingRed"
             android:enabled="true"

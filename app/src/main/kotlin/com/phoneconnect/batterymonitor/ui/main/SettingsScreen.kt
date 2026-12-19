@@ -1,5 +1,7 @@
 package com.phoneconnect.batterymonitor.ui.main
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -37,7 +39,9 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
@@ -62,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -95,6 +100,13 @@ fun SettingsTab(
     val palette = LocalNothingPalette.current
     var showAboutDialog by remember { mutableStateOf(false) }
     var pendingRestartProfile by remember { mutableStateOf<NothingColorProfile?>(null) }
+    val context = LocalContext.current
+    val appVersion = remember(context) {
+        runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "1.0.0"
+    }
 
     var isCustomCapacityMode by remember(settings.designCapacityOverrideMah) {
         mutableStateOf(settings.designCapacityOverrideMah > 0)
@@ -110,7 +122,10 @@ fun SettingsTab(
     }
 
     if (showAboutDialog) {
-        MethodologyAboutDialog(onDismiss = { showAboutDialog = false })
+        MethodologyAboutDialog(
+            appVersion = appVersion,
+            onDismiss = { showAboutDialog = false }
+        )
     }
 
     pendingRestartProfile?.let { targetProfile ->
@@ -500,6 +515,54 @@ fun SettingsTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/hetanshhx/Battery-Panda/releases/latest")
+                                )
+                                runCatching { context.startActivity(intent) }
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SystemUpdate,
+                                contentDescription = null,
+                                tint = palette.accent
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "CHECK FOR UPDATES",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "v$appVersion • Opens GitHub Releases in browser",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textMuted
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInNew,
+                                contentDescription = "Open in browser",
+                                tint = palette.textMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = palette.elevatedCard,
+                        border = BorderStroke(1.dp, palette.hairlineBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { showAboutDialog = true }
                     ) {
                         Row(
@@ -586,7 +649,10 @@ private fun IconRestartDialog(
 }
 
 @Composable
-private fun MethodologyAboutDialog(onDismiss: () -> Unit) {
+private fun MethodologyAboutDialog(
+    appVersion: String,
+    onDismiss: () -> Unit
+) {
     val palette = LocalNothingPalette.current
     Dialog(onDismissRequest = onDismiss) {
         NothingCard {
@@ -604,7 +670,7 @@ private fun MethodologyAboutDialog(onDismiss: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "VERSION 1.0  •  AUTHOR: HETANSH",
+                    text = "VERSION $appVersion  •  AUTHOR: HETANSH",
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
                     color = palette.accent

@@ -2,6 +2,15 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [1.1.0] - 2026-12-19
+
+### Added
+- Manual **Check for Updates** option in Settings (opens GitHub Releases in browser while keeping the app 100% offline with no `INTERNET` permission)
+- Dynamic app version display in Settings and the About dialog
+
+### Fixed
+- Fixed app restart when applying a new colour profile and launcher icon (`RestartActivity` in isolated `:relaunch` process and task)
+
 ## [1.0.0] - 2026-12-19
 
 ### Added
