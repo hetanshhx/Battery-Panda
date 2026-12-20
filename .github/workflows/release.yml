@@ -104,12 +104,27 @@ jobs:
         if: always()
         run: rm -f release-keystore.jks
 
+      - name: Extract release notes from CHANGELOG.md
+        shell: bash
+        run: |
+          VERSION_NO_V="${{ steps.meta.outputs.tag }}"
+          VERSION_NO_V="${VERSION_NO_V#v}"
+          awk -v ver="$VERSION_NO_V" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > dist/release-notes.md
+          if [ ! -s dist/release-notes.md ]; then
+            echo "Release ${{ steps.meta.outputs.tag }}" > dist/release-notes.md
+          fi
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: Battery Panda ${{ steps.meta.outputs.tag }}
+          body_path: dist/release-notes.md
           files: |
             dist/*.apk
             dist/*.apk.sha256
-          generate_release_notes: true
+          generate_release_notes: false
