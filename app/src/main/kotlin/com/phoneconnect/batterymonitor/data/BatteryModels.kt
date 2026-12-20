@@ -74,7 +74,9 @@ data class AppSettings(
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val designCapacityOverrideMah: Int = 0, // 0 = AUTO, >0 = CUSTOM
     val highTempAlertEnabled: Boolean = true,
-    val highTempThresholdCelsius: Float = 43f
+    val highTempThresholdCelsius: Float = 42f,
+    val chargeAlarmEnabled: Boolean = false,
+    val chargeAlarmPercent: Int = 80
 )
 
 data class BatterySnapshot(

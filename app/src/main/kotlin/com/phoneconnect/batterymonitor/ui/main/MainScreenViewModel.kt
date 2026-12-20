@@ -154,6 +154,14 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
         it.copy(highTempAlertEnabled = enabled)
     }
 
+    fun setChargeAlarmEnabled(enabled: Boolean) = historyStore.updateSettings {
+        it.copy(chargeAlarmEnabled = enabled)
+    }
+
+    fun setChargeAlarmPercent(percent: Int) = historyStore.updateSettings {
+        it.copy(chargeAlarmPercent = percent.coerceIn(60, 100))
+    }
+
     fun setMonitoringEnabled(enabled: Boolean) {
         val app = getApplication<Application>()
         historyStore.setMonitoringEnabled(enabled)

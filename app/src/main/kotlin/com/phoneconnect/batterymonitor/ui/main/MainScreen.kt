@@ -14,10 +14,14 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -299,6 +303,8 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                             onSetTemperatureUnit = viewModel::setTemperatureUnit,
                             onSetDesignCapacityOverride = viewModel::setDesignCapacityOverride,
                             onSetHighTempAlert = viewModel::setHighTempAlertEnabled,
+                            onSetChargeAlarmEnabled = viewModel::setChargeAlarmEnabled,
+                            onSetChargeAlarmPercent = viewModel::setChargeAlarmPercent,
                             onClearHistory = viewModel::clearHistory
                         )
                     }
@@ -307,7 +313,6 @@ fun MainScreen(viewModel: MainScreenViewModel) {
 
             NothingFloatingDock(
                 selectedTab = pagerState.currentPage,
-                isCharging = uiState.snapshot.isCharging,
                 onSelectTab = navigateToTab,
                 onSwipeDirection = { delta ->
                     navigateToTab(pagerState.currentPage + delta)
@@ -395,7 +400,8 @@ private fun NothingTopBar(
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    color = if (monitoringActive) palette.textPrimary else palette.textMuted
+                    color = if (monitoringActive) palette.textPrimary else palette.textMuted,
+                    modifier = Modifier.width(26.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Switch(
@@ -415,14 +421,13 @@ private fun NothingTopBar(
 @Composable
 private fun NothingFloatingDock(
     selectedTab: Int,
-    isCharging: Boolean,
     onSelectTab: (Int) -> Unit,
     onSwipeDirection: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalNothingPalette.current
     val tabs = listOf(
-        Triple(0, "STATS", if (isCharging) Icons.Rounded.BatteryChargingFull else Icons.Rounded.BatteryFull),
+        Triple(0, "STATS", Icons.Rounded.BatteryFull),
         Triple(1, "USAGE", Icons.Rounded.Apps),
         Triple(2, "SETTINGS", Icons.Rounded.Settings)
     )
@@ -461,31 +466,14 @@ private fun NothingFloatingDock(
         ) {
             tabs.forEach { (index, label, icon) ->
                 val isSelected = selectedTab == index
-                val bgColor by animateColorAsState(
-                    targetValue = if (isSelected) palette.accent else Color.Transparent,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "dock_bg"
-                )
-                val fgColor by animateColorAsState(
-                    targetValue = if (isSelected) palette.onAccent else palette.textMuted,
-                    animationSpec = tween(180),
-                    label = "dock_fg"
-                )
-                val itemScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1.03f else 0.97f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    ),
-                    label = "dock_scale"
-                )
+                val bgColor = if (isSelected) palette.accent else Color.Transparent
+                val fgColor = if (isSelected) palette.onAccent else palette.textMuted
 
                 Surface(
                     shape = RoundedCornerShape(26.dp),
                     color = bgColor,
                     modifier = Modifier
                         .weight(1f)
-                        .scale(itemScale)
                         .clip(RoundedCornerShape(26.dp))
                         .clickable { onSelectTab(index) }
                 ) {
@@ -561,7 +549,7 @@ private fun OverallBatteryStatsTab(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            NothingSectionHeader("BATTERY OVERVIEW")
+            NothingSectionHeader("BATTERY // OVERVIEW")
         }
 
         item {
@@ -1215,19 +1203,6 @@ private fun NothingDotMatrixHeroCard(
     onClick: () -> Unit
 ) {
     val palette = LocalNothingPalette.current
-    val animatedLevel by animateFloatAsState(
-        targetValue = snapshot.level / 100f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "dot_ring_level"
-    )
-    val animatedHealth by animateFloatAsState(
-        targetValue = (snapshot.healthPercent ?: 0) / 100f,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "dot_ring_health"
-    )
 
     NothingCard(modifier = Modifier.clickable(onClick = onClick)) {
         Row(
@@ -1285,76 +1260,149 @@ private fun NothingDotMatrixHeroCard(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // 120dp Dot-Matrix + Inner Health Ring with Icon
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(120.dp)
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val totalDots = 28
-                    val radius = size.minDimension / 2f - 6.dp.toPx()
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    val activeDots = (animatedLevel * totalDots).toInt()
+            // Nothing OS Dot-Matrix Animated Battery Display
+            NothingDotMatrixBatteryWidget(
+                level = snapshot.level,
+                isCharging = snapshot.isCharging,
+                accentColor = palette.accent,
+                inactiveColor = palette.dotInactive,
+                borderColor = palette.hairlineBorder,
+                modifier = Modifier.size(width = 86.dp, height = 118.dp)
+            )
+        }
+    }
+}
 
-                    for (i in 0 until totalDots) {
-                        val angleRad = Math.toRadians((-90.0 + (360.0 / totalDots) * i))
-                        val x = center.x + (radius * cos(angleRad)).toFloat()
-                        val y = center.y + (radius * sin(angleRad)).toFloat()
-                        val isActive = i < activeDots
-                        drawCircle(
-                            color = if (isActive) palette.accent else palette.dotInactive,
-                            radius = if (isActive) 3.dp.toPx() else 2.dp.toPx(),
-                            center = Offset(x, y)
-                        )
-                    }
+@Composable
+private fun NothingDotMatrixBatteryWidget(
+    level: Int,
+    isCharging: Boolean,
+    accentColor: Color,
+    inactiveColor: Color,
+    borderColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val animatedLevel by animateFloatAsState(
+        targetValue = level.coerceIn(0, 100) / 100f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "battery_widget_level"
+    )
+    val infiniteTransition = rememberInfiniteTransition(label = "battery_widget_anim")
+    val wavePhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = if (isCharging) 1400 else 2200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "wave_phase"
+    )
+    val breathe by infiniteTransition.animateFloat(
+        initialValue = 0.78f,
+        targetValue = 1.18f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "breathe"
+    )
 
-                    val innerRadius = radius - 14.dp.toPx()
-                    drawArc(
-                        color = palette.dotInactive,
-                        startAngle = -90f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = Offset(center.x - innerRadius, center.y - innerRadius),
-                        size = Size(innerRadius * 2, innerRadius * 2),
-                        style = Stroke(width = 2.5.dp.toPx())
-                    )
-                    if (snapshot.healthPercent != null) {
-                        drawArc(
-                            color = palette.textPrimary,
-                            startAngle = -90f,
-                            sweepAngle = animatedHealth * 360f,
-                            useCenter = false,
-                            topLeft = Offset(center.x - innerRadius, center.y - innerRadius),
-                            size = Size(innerRadius * 2, innerRadius * 2),
-                            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-                        )
-                    }
-                }
-                if (snapshot.healthPercent != null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Rounded.HealthAndSafety,
-                            contentDescription = "Health",
-                            tint = palette.accent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "${snapshot.healthPercent}%",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.textPrimary
-                        )
-                    }
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.HealthAndSafety,
-                        contentDescription = "Battery Health Pending",
-                        tint = palette.textMuted,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
+    val chargeGreen = Color(0xFF22C55E)
+    val activeColor = if (isCharging) chargeGreen else accentColor
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+
+        // Top terminal cap
+        val capW = w * 0.34f
+        val capH = h * 0.065f
+        val bodyTop = capH + 3.dp.toPx()
+        val bodyH = h - bodyTop
+
+        drawRoundRect(
+            color = borderColor,
+            topLeft = Offset((w - capW) / 2f, 0f),
+            size = Size(capW, capH),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx(), 4.dp.toPx())
+        )
+
+        // Outer Nothing-style capsule frame
+        drawRoundRect(
+            color = borderColor,
+            topLeft = Offset(0f, bodyTop),
+            size = Size(w, bodyH),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx()),
+            style = Stroke(width = 1.8.dp.toPx())
+        )
+
+        // 5x8 dot-matrix grid inside the battery body
+        val cols = 5
+        val rows = 8
+        val padX = 11.dp.toPx()
+        val padY = 11.dp.toPx()
+        val gridW = w - padX * 2
+        val gridH = bodyH - padY * 2
+        val cellW = gridW / cols
+        val cellH = gridH / rows
+        val baseDotR = 3.dp.toPx()
+
+        val exactLitRows = animatedLevel * rows
+        val litRows = exactLitRows.toInt().coerceIn(if (level > 0) 1 else 0, rows)
+        val waveRow = (wavePhase * (rows + 2)).toInt() - 1
+
+        for (r in 0 until rows) {
+            val rowFromBottom = rows - 1 - r
+            val isLit = rowFromBottom < litRows
+            val isTopLitRow = litRows > 0 && rowFromBottom == litRows - 1
+            val isWaveHighlight = isCharging && rowFromBottom == waveRow
+
+            val dotColor = when {
+                isWaveHighlight -> Color.White.copy(alpha = 0.92f)
+                isLit -> activeColor
+                isCharging && rowFromBottom == litRows -> activeColor.copy(alpha = 0.25f)
+                else -> inactiveColor
             }
+            val radius = when {
+                isWaveHighlight -> baseDotR * 1.22f
+                isTopLitRow -> baseDotR * breathe
+                isLit -> baseDotR
+                else -> baseDotR * 0.78f
+            }
+
+            val cy = bodyTop + padY + (r + 0.5f) * cellH
+            for (c in 0 until cols) {
+                val cx = padX + (c + 0.5f) * cellW
+                drawCircle(
+                    color = dotColor,
+                    radius = radius,
+                    center = Offset(cx, cy)
+                )
+            }
+        }
+
+        // Crisp geometric lightning bolt overlay when charging
+        if (isCharging) {
+            val cx = w / 2f
+            val cy = bodyTop + bodyH / 2f
+            val bolt = Path().apply {
+                moveTo(cx + 3.dp.toPx(), cy - 16.dp.toPx())
+                lineTo(cx - 10.dp.toPx(), cy + 2.dp.toPx())
+                lineTo(cx - 1.dp.toPx(), cy + 2.dp.toPx())
+                lineTo(cx - 4.dp.toPx(), cy + 16.dp.toPx())
+                lineTo(cx + 10.dp.toPx(), cy - 2.dp.toPx())
+                lineTo(cx + 1.dp.toPx(), cy - 2.dp.toPx())
+                close()
+            }
+            drawPath(
+                path = bolt,
+                color = Color.Black.copy(alpha = 0.35f),
+                style = Stroke(width = 3.dp.toPx())
+            )
+            drawPath(path = bolt, color = Color.White)
         }
     }
 }
@@ -1666,9 +1714,17 @@ private fun BatteryUsageTab(
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
+                        val chartEmptyMsg = when {
+                            selectedDayIndex > 0 -> "No battery samples recorded for this day."
+                            timelineFilter == 1 -> "No charging samples recorded yet today."
+                            timelineFilter == 2 -> "No discharging samples recorded yet today."
+                            !monitoringActive -> "Turn on Background Monitor to record today's timeline."
+                            else -> "Collecting samples — check back in a few minutes."
+                        }
                         BatteryChart(
                             samples = filteredSamples,
                             interactive = true,
+                            emptyMessage = chartEmptyMsg,
                             onSelectSample = { inspectedSample = it },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2296,11 +2352,12 @@ private fun DrawableIcon(
 private fun BatteryChart(
     samples: List<BatterySample>,
     interactive: Boolean = false,
+    emptyMessage: String = "Collecting samples — check back in a few minutes.",
     onSelectSample: ((BatterySample) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalNothingPalette.current
-    val dischargeColor = palette.accent
+    val dischargeColor = Color(0xFFEF4444)
     val chargeColor = Color(0xFF22C55E)
     val gridColor = palette.hairlineBorder
     var selectedIndex by remember(samples) { mutableStateOf<Int?>(null) }
@@ -2311,10 +2368,11 @@ private fun BatteryChart(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Collecting samples — check back in a few minutes.",
+                text = emptyMessage,
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
-                color = palette.textMuted
+                color = palette.textMuted,
+                textAlign = TextAlign.Center
             )
         }
         return

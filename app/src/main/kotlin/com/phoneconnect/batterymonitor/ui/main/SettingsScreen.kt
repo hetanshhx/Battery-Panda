@@ -3,7 +3,6 @@ package com.phoneconnect.batterymonitor.ui.main
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,8 +29,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DarkMode
@@ -39,7 +41,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Thermostat
@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -94,11 +96,14 @@ fun SettingsTab(
     onSetTemperatureUnit: (TemperatureUnit) -> Unit,
     onSetDesignCapacityOverride: (Int) -> Unit,
     onSetHighTempAlert: (Boolean) -> Unit,
+    onSetChargeAlarmEnabled: (Boolean) -> Unit,
+    onSetChargeAlarmPercent: (Int) -> Unit,
     onClearHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalNothingPalette.current
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showMethodologyDialog by remember { mutableStateOf(false) }
     var pendingRestartProfile by remember { mutableStateOf<NothingColorProfile?>(null) }
     val context = LocalContext.current
     val appVersion = remember(context) {
@@ -121,33 +126,13 @@ fun SettingsTab(
         )
     }
 
-    if (showAboutDialog) {
-        MethodologyAboutDialog(
-            appVersion = appVersion,
-            onDismiss = { showAboutDialog = false }
-        )
-    }
-
-    pendingRestartProfile?.let { targetProfile ->
-        IconRestartDialog(
-            profileLabel = targetProfile.label,
-            onRestartNow = {
-                pendingRestartProfile = null
-                onRestartForIcon(targetProfile)
-            },
-            onLater = {
-                pendingRestartProfile = null
-            }
-        )
-    }
-
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            NothingSectionHeader("APPEARANCE // COLOUR PROFILE")
+            NothingSectionHeader("APPEARANCE // THEME & ICON")
         }
 
         item {
@@ -225,10 +210,7 @@ fun SettingsTab(
                                     val swatchColor = Color(
                                         if (palette.isDark) profile.darkAccentHex else profile.lightAccentHex
                                     )
-                                    val borderColor by animateColorAsState(
-                                        targetValue = if (isSelected) palette.textPrimary else palette.hairlineBorder,
-                                        label = "profile_border"
-                                    )
+                                    val borderColor = if (isSelected) palette.textPrimary else palette.hairlineBorder
                                     Box(
                                         modifier = Modifier
                                             .size(40.dp)
@@ -265,7 +247,7 @@ fun SettingsTab(
         }
 
         item {
-            NothingSectionHeader("BACKGROUND MONITORING")
+            NothingSectionHeader("MONITORING // BACKGROUND")
         }
 
         item {
@@ -330,7 +312,79 @@ fun SettingsTab(
         }
 
         item {
-            NothingSectionHeader("BATTERY & CAPACITY")
+            NothingSectionHeader("ALERTS // NOTIFICATIONS")
+        }
+
+        item {
+            NothingCard {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    NothingSwitchRow(
+                        icon = Icons.Rounded.BatteryAlert,
+                        title = "Charge Level Alarm",
+                        subtitle = if (settings.chargeAlarmEnabled) {
+                            if (settings.monitoringEnabled) {
+                                "Notify when battery reaches ${settings.chargeAlarmPercent}% while charging"
+                            } else {
+                                "Target ${settings.chargeAlarmPercent}% • Turn on Background Monitor to alert"
+                            }
+                        } else {
+                            "Remind you when battery reaches a chosen charge limit"
+                        },
+                        checked = settings.chargeAlarmEnabled,
+                        onCheckedChange = onSetChargeAlarmEnabled
+                    )
+
+                    AnimatedVisibility(visible = settings.chargeAlarmEnabled) {
+                        Column {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "TARGET CHARGE LEVEL",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontFamily = FontFamily.Monospace,
+                                color = palette.textMuted
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(60, 70, 80, 90, 100).forEach { pct ->
+                                    FilterChip(
+                                        selected = settings.chargeAlarmPercent == pct,
+                                        onClick = { onSetChargeAlarmPercent(pct) },
+                                        label = { Text("$pct%", fontFamily = FontFamily.Monospace) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = palette.accent,
+                                            selectedLabelColor = palette.onAccent
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    NothingSwitchRow(
+                        icon = Icons.Rounded.Thermostat,
+                        title = "Thermal Warning",
+                        subtitle = if (settings.highTempAlertEnabled) {
+                            if (settings.monitoringEnabled) {
+                                "Notify & flag when battery reaches 42°C / 107.6°F"
+                            } else {
+                                "Flag above 42°C • Turn on Background Monitor for alerts"
+                            }
+                        } else {
+                            "Alert when battery temperature rises too high"
+                        },
+                        checked = settings.highTempAlertEnabled,
+                        onCheckedChange = onSetHighTempAlert
+                    )
+                }
+            }
+        }
+
+        item {
+            NothingSectionHeader("BATTERY // CAPACITY & UNITS")
         }
 
         item {
@@ -455,21 +509,12 @@ fun SettingsTab(
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                    NothingSwitchRow(
-                        icon = Icons.Rounded.Thermostat,
-                        title = "Thermal Warning",
-                        subtitle = "Flag temperature above 42°C / 107°F",
-                        checked = settings.highTempAlertEnabled,
-                        onCheckedChange = onSetHighTempAlert
-                    )
                 }
             }
         }
 
         item {
-            NothingSectionHeader("DATA & ABOUT")
+            NothingSectionHeader("DATA // STORAGE & ABOUT")
         }
 
         item {
@@ -508,89 +553,116 @@ fun SettingsTab(
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = palette.elevatedCard,
-                        border = BorderStroke(1.dp, palette.hairlineBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                val intent = Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/hetanshhx/Battery-Panda/releases/latest")
-                                )
-                                runCatching { context.startActivity(intent) }
-                            }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SystemUpdate,
-                                contentDescription = null,
-                                tint = palette.accent
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "CHECK FOR UPDATES",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "v$appVersion • Opens GitHub Releases in browser",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = palette.textMuted
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.OpenInNew,
-                                contentDescription = "Open in browser",
-                                tint = palette.textMuted,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Calculate,
+                        title = "TELEMETRY CALCULATION",
+                        subtitle = "Health, power, ETA & app drain",
+                        trailingIcon = Icons.Rounded.ChevronRight,
+                        onClick = { showMethodologyDialog = true }
+                    )
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = palette.elevatedCard,
-                        border = BorderStroke(1.dp, palette.hairlineBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { showAboutDialog = true }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Info,
-                                contentDescription = null,
-                                tint = palette.accent
+                    SettingsActionRow(
+                        icon = Icons.Rounded.SystemUpdate,
+                        title = "CHECK FOR UPDATES",
+                        subtitle = "v$appVersion • Opens GitHub Releases",
+                        trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                        onClick = {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://github.com/hetanshhx/Battery-Panda/releases/latest")
                             )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = "ABOUT BATTERY PANDA",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = "Details",
-                                tint = palette.textMuted
-                            )
+                            runCatching { context.startActivity(intent) }
                         }
-                    }
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Info,
+                        title = "ABOUT BATTERY PANDA",
+                        subtitle = "v$appVersion • Open source (MIT)",
+                        trailingIcon = Icons.Rounded.ChevronRight,
+                        onClick = { showAboutDialog = true }
+                    )
                 }
             }
+        }
+    }
+
+    pendingRestartProfile?.let { targetProfile ->
+        IconRestartDialog(
+            profileLabel = targetProfile.label,
+            onRestartNow = {
+                pendingRestartProfile = null
+                onRestartForIcon(targetProfile)
+            },
+            onLater = {
+                pendingRestartProfile = null
+            }
+        )
+    }
+
+    if (showMethodologyDialog) {
+        TelemetryMethodologyDialog(onDismiss = { showMethodologyDialog = false })
+    }
+
+    if (showAboutDialog) {
+        OpenSourceAboutDialog(
+            appVersion = appVersion,
+            onDismiss = { showAboutDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    trailingIcon: ImageVector,
+    onClick: () -> Unit
+) {
+    val palette = LocalNothingPalette.current
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = palette.elevatedCard,
+        border = BorderStroke(1.dp, palette.hairlineBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.accent
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                tint = palette.textMuted,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
@@ -649,17 +721,25 @@ private fun IconRestartDialog(
 }
 
 @Composable
-private fun MethodologyAboutDialog(
+private fun OpenSourceAboutDialog(
     appVersion: String,
     onDismiss: () -> Unit
 ) {
     val palette = LocalNothingPalette.current
+    val context = LocalContext.current
+
+    fun openUrl(url: String) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
+
     Dialog(onDismissRequest = onDismiss) {
         NothingCard {
             Column(
                 modifier = Modifier
                     .padding(20.dp)
-                    .heightIn(max = 540.dp)
+                    .heightIn(max = 580.dp)
             ) {
                 Text(
                     text = "BATTERY PANDA",
@@ -670,7 +750,103 @@ private fun MethodologyAboutDialog(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "VERSION $appVersion  •  AUTHOR: HETANSH",
+                    text = "v$appVersion  •  OPEN SOURCE (MIT)",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = palette.accent
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "A free, 100% offline Android battery monitor built with Kotlin and Jetpack Compose.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMuted
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MethodologyBlock(
+                        title = "DEVELOPER & PACKAGE",
+                        body = "Author: Hetansh\nPackage ID: com.batterypanda.app\nRepository: github.com/hetanshhx/Battery-Panda"
+                    )
+                    MethodologyBlock(
+                        title = "LICENSE (MIT)",
+                        body = "Copyright (c) 2026 Hetansh and Battery Panda Contributors.\nPermission is granted, free of charge, to use, copy, modify, and distribute this software under the MIT License."
+                    )
+                    MethodologyBlock(
+                        title = "PRIVACY & PERMISSIONS",
+                        body = "No INTERNET permission is requested. Zero ads, zero analytics, and all telemetry logs stay locally on your phone."
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda") },
+                            border = BorderStroke(1.dp, palette.hairlineBorder),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("SOURCE CODE", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = palette.textPrimary)
+                        }
+                        OutlinedButton(
+                            onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda/issues") },
+                            border = BorderStroke(1.dp, palette.hairlineBorder),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("REPORT ISSUE", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = palette.textPrimary)
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda/releases") },
+                        border = BorderStroke(1.dp, palette.hairlineBorder),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("RELEASES & CHANGELOG", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = palette.textPrimary)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.accent,
+                        contentColor = palette.onAccent
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("CLOSE", fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
+    val palette = LocalNothingPalette.current
+    Dialog(onDismissRequest = onDismiss) {
+        NothingCard {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .heightIn(max = 580.dp)
+            ) {
+                Text(
+                    text = "TELEMETRY CALCULATION",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "FORMULAS & LOCAL DATA SOURCES",
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
                     color = palette.accent
@@ -685,23 +861,23 @@ private fun MethodologyAboutDialog(
                 ) {
                     MethodologyBlock(
                         title = "1. BATTERY HEALTH %",
-                        body = "Battery Panda measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, it calculates Estimated Full Capacity = (Delta mAh / Delta %) × 100, then compares it to your Design Capacity. Until then, status remains PENDING."
+                        body = "Measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, Estimated Full Capacity = (Delta mAh / Delta %) × 100, compared to your Design Capacity."
                     )
                     MethodologyBlock(
-                        title = "2. LIVE DRAW, POWER & ETA",
-                        body = "Active when Background Monitoring is ON. Samples BATTERY_PROPERTY_CURRENT_NOW (mA) and EXTRA_VOLTAGE (V) every 2s in foreground and at your chosen interval in the background. Power = |Current(A)| × Voltage(V). Drain rate (%/hr) and ETA require >= 4 samples over >= 3 minutes."
+                        title = "2. LIVE POWER, RATE & ETA",
+                        body = "Active when Background Monitor is ON. Samples current (mA) and voltage (V). Power = |Current(A)| × Voltage(V). Charging/discharge rate and ETA update from recent samples or live current."
                     )
                     MethodologyBlock(
-                        title = "3. SCREEN-ON TIME & APP WAKEUPS",
-                        body = "Queries UsageStatsManager.queryEvents() over the last 24h. Screen-On Time pairs SCREEN_INTERACTIVE and SCREEN_NON_INTERACTIVE events. Wakeups count ACTIVITY_RESUMED transitions per app."
+                        title = "3. SCREEN-ON TIME & WAKE-UPS",
+                        body = "Queries Android UsageStatsManager events over the last 7 days. Screen-On Time pairs interactive/non-interactive screen events; wake-ups count activity launches per app."
                     )
                     MethodologyBlock(
-                        title = "4. NETWORK & PER-APP DRAIN",
-                        body = "Uses NetworkStatsManager.querySummary() across Wi-Fi and Mobile transports mapped by app UID. Per-app drain estimates weight foreground usage hours against your observed hourly mAh drain."
+                        title = "4. DATA & PER-APP BATTERY %",
+                        body = "Reads Wi-Fi and Mobile data via NetworkStatsManager. Per-app battery estimates weight foreground time against observed hourly mAh drain."
                     )
                     MethodologyBlock(
                         title = "5. LOCAL LOGGING",
-                        body = "BatteryMonitorService runs as a specialUse foreground service, storing up to 720 timestamped samples locally on-device. No data leaves your phone."
+                        body = "BatteryMonitorService stores up to 2,500 timestamped samples locally on-device. No data ever leaves your phone."
                     )
                 }
 
@@ -811,7 +987,9 @@ private fun NothingSwitchRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = palette.textMuted
+                    color = palette.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

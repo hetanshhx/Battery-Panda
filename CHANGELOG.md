@@ -2,6 +2,24 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [1.2.2] - 2026-12-20
+
+### Added
+- **Charge Level Alarm** in Settings with **60% / 70% / 80% / 90% / 100%** presets and high-priority notifications when reached
+- High-priority **Thermal Warning** notification when battery temperature reaches 42°C / 107.6°F
+- Revamped Overview battery display with a Nothing OS–inspired animated 5x8 dot-matrix battery widget
+- Separate **Telemetry Calculation** and open-source **About Battery Panda** dialogs in Settings (with MIT License, privacy details, Source Code, and Issue links)
+
+### Changed
+- Permanent **Red** (used/discharging) and **Green** (charged) colors on the usage timeline graph regardless of active color profile
+- Standardized Settings section headers with `//` design language and clubbed alerts under **ALERTS // NOTIFICATIONS**
+- Moved **Check for Updates** below **Telemetry Calculation** with clean single-line subtitles
+- Reduced unnecessary dock and swatch animations for lighter UI performance
+
+### Fixed
+- Past days with no recorded logs in Usage now show `"No battery samples recorded for this day."` instead of `"Collecting samples..."`
+- Fixed top-right **ON / OFF** toggle pill width to remain consistent in both states
+
 ## [1.2.1] - 2026-12-20
 
 ### Added

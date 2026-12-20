@@ -136,7 +136,9 @@ class BatteryHistoryStore(context: Context) {
             temperatureUnit = tempUnit,
             designCapacityOverrideMah = prefs.getInt(KEY_DESIGN_CAPACITY_OVERRIDE, 0),
             highTempAlertEnabled = prefs.getBoolean(KEY_HIGH_TEMP_ALERT, true),
-            highTempThresholdCelsius = prefs.getFloat(KEY_HIGH_TEMP_THRESHOLD, 43f)
+            highTempThresholdCelsius = prefs.getFloat(KEY_HIGH_TEMP_THRESHOLD, 42f),
+            chargeAlarmEnabled = prefs.getBoolean(KEY_CHARGE_ALARM_ENABLED, false),
+            chargeAlarmPercent = prefs.getInt(KEY_CHARGE_ALARM_PERCENT, 80)
         )
     }
 
@@ -152,6 +154,8 @@ class BatteryHistoryStore(context: Context) {
             .putInt(KEY_DESIGN_CAPACITY_OVERRIDE, s.designCapacityOverrideMah)
             .putBoolean(KEY_HIGH_TEMP_ALERT, s.highTempAlertEnabled)
             .putFloat(KEY_HIGH_TEMP_THRESHOLD, s.highTempThresholdCelsius)
+            .putBoolean(KEY_CHARGE_ALARM_ENABLED, s.chargeAlarmEnabled)
+            .putInt(KEY_CHARGE_ALARM_PERCENT, s.chargeAlarmPercent)
             .apply()
     }
 
@@ -319,6 +323,8 @@ class BatteryHistoryStore(context: Context) {
         private const val KEY_DESIGN_CAPACITY_OVERRIDE = "design_capacity_override"
         private const val KEY_HIGH_TEMP_ALERT = "high_temp_alert"
         private const val KEY_HIGH_TEMP_THRESHOLD = "high_temp_threshold"
+        private const val KEY_CHARGE_ALARM_ENABLED = "charge_alarm_enabled"
+        private const val KEY_CHARGE_ALARM_PERCENT = "charge_alarm_percent"
         private const val KEY_DAILY_USAGE_CACHE = "daily_usage_cache_7d"
         private const val MAX_SAMPLES = 2500
     }

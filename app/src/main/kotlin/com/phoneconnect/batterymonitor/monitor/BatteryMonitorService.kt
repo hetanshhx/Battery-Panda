@@ -39,6 +39,9 @@ class BatteryMonitorService : Service() {
     private var lastUpdateMillis = 0L
     private var lastNotifiedLevel = -1
     private var lastNotifiedCharging: Boolean? = null
+    private var alarmFiredForCurrentCharge = false
+    private var lastAlarmTargetPercent = -1
+    private var thermalWarningFired = false
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -134,6 +137,93 @@ class BatteryMonitorService : Service() {
         )
         val manager = getSystemService(NotificationManager::class.java)
         manager.notify(NOTIFICATION_ID, buildNotification(snapshot))
+        checkChargeAlarm(manager, snapshot)
+        checkThermalWarning(manager, snapshot)
+    }
+
+    private fun checkThermalWarning(manager: NotificationManager, snapshot: BatterySnapshot) {
+        val currentSettings = historyStore.settings.value
+        if (!currentSettings.highTempAlertEnabled) {
+            thermalWarningFired = false
+            return
+        }
+
+        val threshold = currentSettings.highTempThresholdCelsius
+        if (snapshot.temperatureCelsius < threshold - 2f) {
+            thermalWarningFired = false
+            return
+        }
+
+        if (snapshot.temperatureCelsius >= threshold && !thermalWarningFired) {
+            thermalWarningFired = true
+            val openIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val openPendingIntent = PendingIntent.getActivity(
+                this,
+                3,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val activeProfile = currentSettings.colorProfile
+            val tempLabel = if (currentSettings.temperatureUnit == com.phoneconnect.batterymonitor.data.TemperatureUnit.FAHRENHEIT) {
+                String.format(Locale.US, "%.1f°F", (snapshot.temperatureCelsius * 9f / 5f) + 32f)
+            } else {
+                String.format(Locale.US, "%.1f°C", snapshot.temperatureCelsius)
+            }
+            val thermalNotification = NotificationCompat.Builder(this, THERMAL_CHANNEL_ID)
+                .setSmallIcon(activeProfile.foregroundDrawableRes())
+                .setColor(activeProfile.darkAccentHex.toInt())
+                .setContentTitle("High battery temperature ($tempLabel)")
+                .setContentText("Pause heavy apps or unplug to let your battery cool down.")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(openPendingIntent)
+                .build()
+            manager.notify(THERMAL_NOTIFICATION_ID, thermalNotification)
+        }
+    }
+
+    private fun checkChargeAlarm(manager: NotificationManager, snapshot: BatterySnapshot) {
+        val currentSettings = historyStore.settings.value
+        if (currentSettings.chargeAlarmPercent != lastAlarmTargetPercent) {
+            lastAlarmTargetPercent = currentSettings.chargeAlarmPercent
+            alarmFiredForCurrentCharge = false
+        }
+
+        if (!currentSettings.chargeAlarmEnabled || !snapshot.isCharging) {
+            alarmFiredForCurrentCharge = false
+            return
+        }
+
+        if (snapshot.level < currentSettings.chargeAlarmPercent - 2) {
+            alarmFiredForCurrentCharge = false
+            return
+        }
+
+        if (snapshot.level >= currentSettings.chargeAlarmPercent && !alarmFiredForCurrentCharge) {
+            alarmFiredForCurrentCharge = true
+            val openIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val openPendingIntent = PendingIntent.getActivity(
+                this,
+                2,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val activeProfile = currentSettings.colorProfile
+            val alarmNotification = NotificationCompat.Builder(this, ALARM_CHANNEL_ID)
+                .setSmallIcon(activeProfile.foregroundDrawableRes())
+                .setColor(activeProfile.darkAccentHex.toInt())
+                .setContentTitle("Battery reached ${snapshot.level}%")
+                .setContentText("Charge limit (${currentSettings.chargeAlarmPercent}%) reached — unplug to help preserve battery health.")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(openPendingIntent)
+                .build()
+            manager.notify(ALARM_NOTIFICATION_ID, alarmNotification)
+        }
     }
 
     private fun buildNotification(snapshot: BatterySnapshot): Notification {
@@ -177,6 +267,7 @@ class BatteryMonitorService : Service() {
     }
 
     private fun createNotificationChannel() {
+        val manager = getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Battery Background Monitor",
@@ -185,13 +276,36 @@ class BatteryMonitorService : Service() {
             description = "Shows live battery level, temperature, and current while monitoring"
             setShowBadge(false)
         }
-        val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(channel)
+
+        val alarmChannel = NotificationChannel(
+            ALARM_CHANNEL_ID,
+            "Charge Level Alarm",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Reminds you when your battery reaches your chosen charge limit"
+            enableVibration(true)
+        }
+        manager.createNotificationChannel(alarmChannel)
+
+        val thermalChannel = NotificationChannel(
+            THERMAL_CHANNEL_ID,
+            "Thermal Warning",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Alerts you when battery temperature rises above the safe threshold"
+            enableVibration(true)
+        }
+        manager.createNotificationChannel(thermalChannel)
     }
 
     companion object {
         const val CHANNEL_ID = "battery_monitor_channel"
+        const val ALARM_CHANNEL_ID = "charge_alarm_channel"
+        const val THERMAL_CHANNEL_ID = "thermal_warning_channel"
         const val NOTIFICATION_ID = 1001
+        const val ALARM_NOTIFICATION_ID = 1002
+        const val THERMAL_NOTIFICATION_ID = 1003
         const val ACTION_STOP = "com.phoneconnect.batterymonitor.action.STOP_MONITOR"
         private const val SAMPLE_INTERVAL_MS = 60_000L
 
