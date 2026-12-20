@@ -155,7 +155,13 @@ class BatteryRepository(
             }
             liveCurrentMa = parsedMa
             livePowerWatts = abs(parsedMa / 1000f) * voltageVolts
-            val (rate, etaStr) = estimateDrainAndEta(level, isCharging)
+            val (rate, etaStr) = estimateDrainAndEta(
+                level = level,
+                isCharging = isCharging,
+                status = status,
+                liveCurrentMa = parsedMa,
+                capacityMah = estimatedFullMah ?: designMah
+            )
             drainRate = rate
             eta = etaStr
         } else {
@@ -210,32 +216,55 @@ class BatteryRepository(
     }
 
     /**
-     * Requires >= 4 samples spanning >= 3 minutes with >= 1% delta; otherwise returns null (CALCULATING...).
+     * Uses observed session samples (>= 4 samples over >= 3 minutes with >= 1% delta),
+     * falling back to instantaneous live current so charging/discharging rate & ETA
+     * update immediately without showing "Pending" / "Calculating...".
      */
     private fun estimateDrainAndEta(
         level: Int,
-        isCharging: Boolean
+        isCharging: Boolean,
+        status: Int,
+        liveCurrentMa: Int,
+        capacityMah: Int
     ): Pair<Float?, String?> {
+        if (status == BatteryManager.BATTERY_STATUS_FULL || (isCharging && level >= 100)) {
+            return 0f to "Full"
+        }
+
         val recent = historyStore.samples.value.filter { it.isCharging == isCharging }.takeLast(30)
-        if (recent.size < 4) return null to null
+        var ratePerHour: Float? = null
 
-        val first = recent.first()
-        val last = recent.last()
-        val elapsedHours = (last.timestampMillis - first.timestampMillis) / 3_600_000f
-        if (elapsedHours < 0.05f) return null to null
+        if (recent.size >= 4) {
+            val first = recent.first()
+            val last = recent.last()
+            val elapsedHours = (last.timestampMillis - first.timestampMillis) / 3_600_000f
+            val deltaLevel = if (isCharging) (last.level - first.level) else (first.level - last.level)
+            if (elapsedHours >= 0.05f && deltaLevel > 0) {
+                val observed = deltaLevel / elapsedHours
+                if (observed >= 0.2f) {
+                    ratePerHour = observed
+                }
+            }
+        }
 
-        val deltaLevel = if (isCharging) (last.level - first.level) else (first.level - last.level)
-        if (deltaLevel <= 0) return null to null
+        if (ratePerHour == null && abs(liveCurrentMa) >= 20) {
+            val instant = (abs(liveCurrentMa).toFloat() / capacityMah.coerceAtLeast(1000)) * 100f
+            if (instant >= 0.2f) {
+                ratePerHour = instant
+            }
+        }
 
-        val ratePerHour = deltaLevel / elapsedHours
-        if (ratePerHour < 0.2f) return null to null
-
-        val etaHours = if (isCharging) (100 - level) / ratePerHour else level / ratePerHour
+        val resolvedRate = ratePerHour ?: return null to null
+        val etaHours = if (isCharging) {
+            (100 - level).coerceAtLeast(0) / resolvedRate
+        } else {
+            level.coerceAtLeast(0) / resolvedRate
+        }
         val totalMinutes = (etaHours * 60).roundToInt().coerceIn(1, 99 * 60)
         val h = totalMinutes / 60
         val m = totalMinutes % 60
         val etaText = if (h > 0) "${h}h ${m}m" else "${m}m"
 
-        return ratePerHour to etaText
+        return resolvedRate to etaText
     }
 }

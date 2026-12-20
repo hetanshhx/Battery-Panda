@@ -2,6 +2,18 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [1.2.1] - 2026-12-20
+
+### Added
+- Touch-interactive **Daily Overview** battery timeline dropdown on the Usage tab with **All / Charging / Discharging** filters and exact point inspection (time, level, state, current, voltage, temperature)
+- Upgraded **Session Telemetry Log** graph on the Stats tab with `100% / 50% / 0%` scale, timestamps, start-to-end delta, and color-coded **Used** vs. **Charged** segments
+- Expanded **Real-Time Recommendations** variety (including screen timeout, Battery Saver, and OLED dark mode checks)
+- Increased local sample retention to `2500` samples for multi-day daily timelines
+
+### Fixed
+- Fixed real-time charging/discharging rate and ETA calculation to update immediately from live current instead of showing `Pending` / `Calculating...`
+- Improved text alignment, single-line header layout, and dropdown arrow placement in **Session Telemetry Log** and **Daily Overview**
+
 ## [1.2.0] - 2026-12-19
 
 ### Added

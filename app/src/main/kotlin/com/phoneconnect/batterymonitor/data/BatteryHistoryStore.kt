@@ -320,6 +320,6 @@ class BatteryHistoryStore(context: Context) {
         private const val KEY_HIGH_TEMP_ALERT = "high_temp_alert"
         private const val KEY_HIGH_TEMP_THRESHOLD = "high_temp_threshold"
         private const val KEY_DAILY_USAGE_CACHE = "daily_usage_cache_7d"
-        private const val MAX_SAMPLES = 720
+        private const val MAX_SAMPLES = 2500
     }
 }

@@ -9,6 +9,7 @@ import android.graphics.Canvas as AndroidCanvas
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,12 +29,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -125,8 +128,11 @@ import com.phoneconnect.batterymonitor.data.AppUsageSummary
 import com.phoneconnect.batterymonitor.data.BatterySample
 import com.phoneconnect.batterymonitor.data.BatterySnapshot
 import com.phoneconnect.batterymonitor.data.TemperatureUnit
+import com.phoneconnect.batterymonitor.data.ThemeMode
 import com.phoneconnect.batterymonitor.ui.theme.LocalNothingPalette
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
@@ -271,6 +277,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                             summary = uiState.usageSummary,
                             dailySummaries = uiState.dailyUsageSummaries,
                             selectedDayIndex = uiState.selectedUsageDayIndex,
+                            samples = uiState.samples,
                             monitoringActive = uiState.settings.monitoringEnabled,
                             onSelectDay = viewModel::selectUsageDay,
                             onRequestPermission = {
@@ -609,7 +616,7 @@ private fun OverallBatteryStatsTab(
             val healthValue = snapshot.healthPercent?.let { "$it%" } ?: "Pending"
             val healthDetail = snapshot.estimatedFullCapacityMah?.let {
                 "$it / ${snapshot.designCapacityMah} mAh"
-            } ?: "Needs >=10% session (${snapshot.sessionCount} done)"
+            } ?: "Needs a 10%+ session (${snapshot.sessionCount} done)"
 
             val livePowerDetail = buildString {
                 if (monitoringOn && snapshot.powerWatts != null) {
@@ -640,7 +647,7 @@ private fun OverallBatteryStatsTab(
                     )
                     NothingMetricTile(
                         icon = Icons.Rounded.Bolt,
-                        label = if (snapshot.isCharging) "LIVE CHARGE" else "LIVE DRAW",
+                        label = if (snapshot.isCharging) "CHARGING" else "DISCHARGING",
                         value = if (monitoringOn && snapshot.currentMa != null) {
                             "${snapshot.currentMa} mA"
                         } else {
@@ -678,13 +685,14 @@ private fun OverallBatteryStatsTab(
             }
         }
 
-        // Real-time Battery Tips
+        // Real-time Recommendations
         item {
             RealtimeSuggestionsCard(tips = tips)
         }
 
-        // Live Trend Chart (clickable for details & recommendations)
+        // Session Telemetry Log (live sensor log distinct from daily Usage overview)
         item {
+            val recentSamples = remember(samples) { samples.takeLast(60) }
             NothingCard(
                 modifier = Modifier.clickable { activeDetailSection = StatsDetailSection.TREND }
             ) {
@@ -694,29 +702,46 @@ private fun OverallBatteryStatsTab(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "SESSION TELEMETRY LOG",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (monitoringOn) {
+                                    "Last ${recentSamples.size} logs • ${settings.samplingIntervalSec}s interval"
+                                } else {
+                                    "Monitoring off"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = palette.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "BATTERY LEVEL TREND",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (monitoringOn) "${samples.size} Points" else "Disabled",
+                            text = if (monitoringOn) "${samples.size} Total" else "Disabled",
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            softWrap = false,
                             color = if (monitoringOn) palette.accent else palette.textMuted
                         )
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     if (!monitoringOn) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(100.dp),
+                                .height(90.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Enable ON (top-right) to record battery trend.",
+                                text = "Enable ON (top-right) to record live telemetry logs.",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = FontFamily.Monospace,
                                 color = palette.textMuted
@@ -724,10 +749,10 @@ private fun OverallBatteryStatsTab(
                         }
                     } else {
                         BatteryChart(
-                            samples = samples,
+                            samples = recentSamples,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(130.dp)
+                                .height(135.dp)
                         )
                     }
                 }
@@ -753,6 +778,8 @@ private fun buildRealtimeBatteryTips(
     onOpenUsage: () -> Unit
 ): List<RealtimeTip> {
     val tips = mutableListOf<RealtimeTip>()
+    val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    val isPowerSave = powerManager?.isPowerSaveMode == true
 
     val aodEnabled = runCatching {
         Settings.Secure.getInt(context.contentResolver, "doze_always_on", 0) == 1
@@ -787,7 +814,7 @@ private fun buildRealtimeBatteryTips(
         tips.add(
             RealtimeTip(
                 title = "High Manual Screen Brightness",
-                description = "Your screen brightness is set high manually. Turning on Adaptive Brightness saves power indoors.",
+                description = "Manual brightness is set high. Enabling Adaptive Brightness helps save power indoors.",
                 actionLabel = "Display Settings",
                 onAction = {
                     runCatching { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
@@ -796,11 +823,27 @@ private fun buildRealtimeBatteryTips(
         )
     }
 
-    if (snapshot.temperatureCelsius >= 38f) {
+    val longScreenTimeout = runCatching {
+        Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 30_000) > 60_000
+    }.getOrDefault(false)
+    if (longScreenTimeout) {
         tips.add(
             RealtimeTip(
-                title = "Battery is Running Warm",
-                description = "Heat speeds up long-term battery wear. Remove thick cases while charging and avoid heavy gaming until it cools down."
+                title = "Long Screen Timeout",
+                description = "Your screen stays on for over a minute when idle. Setting screen timeout to 30s–1m avoids wasted display drain.",
+                actionLabel = "Display Settings",
+                onAction = {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
+                }
+            )
+        )
+    }
+
+    if (snapshot.temperatureCelsius >= 37f) {
+        tips.add(
+            RealtimeTip(
+                title = "Battery Is Running Warm",
+                description = "Heat accelerates long-term battery wear. Remove thick cases while charging and avoid heavy gaming until it cools down."
             )
         )
     }
@@ -812,11 +855,11 @@ private fun buildRealtimeBatteryTips(
                 description = "Unplugging around 80%–90% for daily use reduces chemical stress and helps preserve battery capacity over time."
             )
         )
-    } else if (!snapshot.isCharging && snapshot.level <= 20) {
+    } else if (!snapshot.isCharging && snapshot.level <= 20 && !isPowerSave) {
         tips.add(
             RealtimeTip(
                 title = "Low Battery (${snapshot.level}%)",
-                description = "Consider turning on Battery Saver or plugging in soon—avoid letting lithium batteries drain to 0% regularly.",
+                description = "Turn on Battery Saver or plug in soon—avoid letting lithium-ion batteries drain to 0% regularly.",
                 actionLabel = "Battery Saver",
                 onAction = {
                     runCatching { context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) }
@@ -830,20 +873,44 @@ private fun buildRealtimeBatteryTips(
         tips.add(
             RealtimeTip(
                 title = "Higher-Than-Usual Drain (${String.format(Locale.US, "%.1f", rate)}%/hr)",
-                description = "Something is using power quickly right now. Check the Usage tab to spot active or background apps.",
+                description = "Active foreground or background tasks are drawing power quickly. Check the Usage tab to spot top consumers.",
                 actionLabel = "View Usage",
                 onAction = onOpenUsage
             )
         )
     }
 
-    if (tips.isEmpty()) {
+    if (settings.themeMode == ThemeMode.LIGHT) {
         tips.add(
             RealtimeTip(
-                title = "Battery Conditions Look Healthy",
-                description = "Temperature and charge levels are in a healthy range. Use Dark Mode on OLED screens and limit background activity for unused apps."
+                title = "Try Dark Mode for OLED Savings",
+                description = "On AMOLED/OLED screens, dark backgrounds use less display power than bright white interfaces."
             )
         )
+    }
+
+    val fallbackPool = listOf(
+        RealtimeTip(
+            title = "Keep Charge Between 20% and 80%",
+            description = "Partial charge cycles put much less chemical stress on lithium-ion cells than frequent 0% to 100% cycles."
+        ),
+        RealtimeTip(
+            title = "Limit Background Activity on Unused Apps",
+            description = "Apps that refresh or sync silently in the background add standby drain. Check the Usage tab to restrict them.",
+            actionLabel = "View Usage",
+            onAction = onOpenUsage
+        ),
+        RealtimeTip(
+            title = "Avoid Heat While Fast Charging",
+            description = "Charging on soft surfaces (like beds or pillows) traps heat. Place your phone on a cool, flat surface while charging."
+        )
+    )
+    if (tips.size < 2) {
+        val offset = ((System.currentTimeMillis() / 3_600_000L) % fallbackPool.size).toInt()
+        for (i in fallbackPool.indices) {
+            if (tips.size >= 3) break
+            tips.add(fallbackPool[(offset + i) % fallbackPool.size])
+        }
     }
 
     return tips.take(3)
@@ -866,7 +933,7 @@ private fun RealtimeSuggestionsCard(tips: List<RealtimeTip>) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "BATTERY RECOMMENDATIONS",
+                    text = "REAL-TIME RECOMMENDATIONS",
                     style = MaterialTheme.typography.labelLarge,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold
@@ -961,37 +1028,56 @@ private fun StatsDetailDialog(
             rows = listOf(
                 "CONDITION" to snapshot.healthLabel,
                 "HEALTH SCORE" to (snapshot.healthPercent?.let { "$it%" } ?: "Calculating..."),
-                "MEASURED CAPACITY" to (snapshot.estimatedFullCapacityMah?.let { "$it mAh" } ?: "Needs >=10% session"),
+                "MEASURED CAPACITY" to (snapshot.estimatedFullCapacityMah?.let { "$it mAh" } ?: "Needs a 10%+ session"),
                 "DESIGN CAPACITY" to "${snapshot.designCapacityMah} mAh",
                 "CALIBRATION SESSIONS" to "${snapshot.sessionCount}"
             )
-            recommendations = listOf(
-                "Complete a 10%+ charge or discharge session with monitoring ON to refine your health score.",
-                "Heat is the #1 cause of capacity loss—keep the phone cool during fast charging.",
-                "Avoid leaving the phone at 100% or 0% for long periods."
-            )
+            recommendations = if (snapshot.healthPercent == null) {
+                listOf(
+                    "Keep Live Monitoring ON for at least one 10%+ charge or discharge session to calculate health.",
+                    "Avoid letting the battery sit at 100% or 0% for long periods.",
+                    "Keep the phone cool while charging—heat is the main cause of capacity wear."
+                )
+            } else {
+                listOf(
+                    "Charging between 20% and 80% helps slow down natural capacity degradation.",
+                    "Use a cool, flat surface while fast charging to protect battery longevity.",
+                    "Recalibrate naturally by letting a 10%+ session complete every few weeks."
+                )
+            }
         }
         StatsDetailSection.LIVE_DRAW -> {
-            title = "LIVE DRAW & CHARGE"
+            title = "CHARGING & DISCHARGING"
             summary = if (snapshot.isCharging) {
-                "Positive power shows energy flowing into your battery from the ${snapshot.plugTypeLabel} source."
+                "Shows real-time electrical power flowing into your battery from the ${snapshot.plugTypeLabel} source."
             } else {
                 "Shows real-time electrical current and wattage being used by your phone."
             }
+            val rateLabel = if (snapshot.isCharging) "CHARGING RATE" else "DISCHARGE RATE"
+            val timeLabel = if (snapshot.isCharging) "TIME TO FULL" else "EST. TIME LEFT"
             rows = listOf(
                 "POWER SOURCE" to snapshot.plugTypeLabel,
                 "CURRENT" to currentText,
                 "POWER" to powerText,
                 "VOLTAGE" to voltageText,
-                "DRAIN / CHARGE RATE" to (snapshot.drainRatePercentPerHour?.let {
+                rateLabel to (snapshot.drainRatePercentPerHour?.let {
                     String.format(Locale.US, "%.1f%%/hr", it)
-                } ?: "Calculating...")
+                } ?: if (snapshot.liveMonitoringActive) "Standby" else "Monitoring off"),
+                timeLabel to (snapshot.estimatedTimeRemaining ?: if (snapshot.liveMonitoringActive) "Standby" else "Monitoring off")
             )
-            recommendations = listOf(
-                "Lower screen brightness and refresh rate if live draw stays high while idle.",
-                "If charging wattage is lower than expected, check for debris in the USB port or try another cable.",
-                "Wireless charging generates more heat than wired AC charging—use wired charging when in a hurry."
-            )
+            recommendations = if (snapshot.isCharging) {
+                listOf(
+                    "Charging slows down naturally above 80% to protect the battery from excess heat.",
+                    "If charging wattage is lower than expected, try a certified cable or check the port for lint.",
+                    "Wired AC charging runs cooler and faster than wireless charging."
+                )
+            } else {
+                listOf(
+                    "Lowering screen brightness and switching off 5G when signal is weak reduces active draw.",
+                    "If idle draw stays high, inspect background apps in the Usage tab.",
+                    "Enabling Battery Saver below 20% limits background sync and extends remaining runtime."
+                )
+            }
         }
         StatsDetailSection.TEMPERATURE -> {
             title = "TEMPERATURE & CHEMISTRY"
@@ -999,12 +1085,12 @@ private fun StatsDetailDialog(
             rows = listOf(
                 "CURRENT TEMPERATURE" to tempText,
                 "SAFE RANGE" to "15°C – 35°C (59°F – 95°F)",
-                "CHEMISTRY" to snapshot.technology
+                "BATTERY CHEMISTRY" to snapshot.technology
             )
             recommendations = listOf(
                 "If temperature rises above 40°C (104°F), pause intensive apps and remove thick cases while charging.",
-                "Never leave your phone in direct sunlight or a hot car.",
-                "Very cold temperatures temporarily reduce battery voltage and runtime."
+                "Never leave your phone in direct sunlight or inside a parked car.",
+                "Very cold weather temporarily lowers battery voltage—warm the phone naturally before fast charging."
             )
         }
         StatsDetailSection.CYCLES_CAPACITY -> {
@@ -1012,28 +1098,30 @@ private fun StatsDetailDialog(
             summary = "One charge cycle equals using 100% of your battery's capacity across one or more sessions (for example, 50% twice)."
             rows = listOf(
                 "CHARGE CYCLES" to (snapshot.cycleCount?.let { "$it Cycles" } ?: "Not reported by device"),
-                "TRACKED SESSIONS" to "${snapshot.sessionCount} (10%+ segments)",
+                "TRACKED SESSIONS" to "${snapshot.sessionCount} (10%+ sessions)",
                 "REMAINING CHARGE" to (snapshot.chargeCounterMah?.let { "$it mAh" } ?: "Unavailable")
             )
             recommendations = listOf(
-                "Shallow top-ups (e.g. 30% to 80%) cause less wear than full 0% to 100% cycles.",
-                "If your device doesn't report cycle count, track health percentage over time instead.",
-                "You can set a custom Design Capacity in Settings if your phone has a dual-cell battery."
+                "Shallow top-ups (e.g., 30% to 80%) cause less wear than full 0% to 100% cycles.",
+                "If your device doesn't report cycle count, monitor your Battery Health % over time instead.",
+                "You can set a custom Design Capacity in Settings if your phone uses a dual-cell battery."
             )
         }
         StatsDetailSection.TREND -> {
-            title = "BATTERY LEVEL TREND"
-            summary = "Tracks your battery percentage over recent recorded samples."
+            title = "SESSION TELEMETRY LOG"
+            summary = "Shows live sensor readings recorded during your recent monitoring sessions."
             val minLevel = samples.minOfOrNull { it.level }
             val maxLevel = samples.maxOfOrNull { it.level }
             rows = listOf(
-                "RECORDED POINTS" to "${samples.size}",
-                "LEVEL RANGE" to if (minLevel != null && maxLevel != null) "$minLevel% – $maxLevel%" else "No data yet",
-                "SAMPLING INTERVAL" to "${settings.samplingIntervalSec}s"
+                "TOTAL LOGGED SAMPLES" to "${samples.size}",
+                "LOGGED LEVEL RANGE" to if (minLevel != null && maxLevel != null) "$minLevel% – $maxLevel%" else "No data yet",
+                "SAMPLING INTERVAL" to "${settings.samplingIntervalSec}s",
+                "LATEST VOLTAGE" to voltageText,
+                "LATEST TEMPERATURE" to tempText
             )
             recommendations = listOf(
                 "Steep downward slopes indicate heavy screen, gaming, or background app activity.",
-                "Check the Usage tab to see which apps contributed most to daily battery use.",
+                "Check the Usage tab for a full day-by-day breakdown of app battery share.",
                 "Adjust the sampling interval in Settings if you want finer or lighter logging."
             )
         }
@@ -1177,9 +1265,11 @@ private fun NothingDotMatrixHeroCard(
                     if (snapshot.liveMonitoringActive) {
                         val rate = snapshot.drainRatePercentPerHour?.let {
                             String.format(Locale.US, "%.1f%%/hr", it)
-                        } ?: "Pending"
-                        val eta = snapshot.estimatedTimeRemaining ?: "Pending"
-                        append("RATE: $rate\nETA: $eta")
+                        } ?: "Standby"
+                        val eta = snapshot.estimatedTimeRemaining ?: "Standby"
+                        val rateLabel = if (snapshot.isCharging) "CHARGING RATE" else "DISCHARGE RATE"
+                        val etaLabel = if (snapshot.isCharging) "TIME TO FULL" else "TIME LEFT"
+                        append("$rateLabel: $rate\n$etaLabel: $eta")
                     } else {
                         append("Tap for charging & battery details")
                     }
@@ -1338,6 +1428,7 @@ private fun BatteryUsageTab(
     summary: AppUsageSummary,
     dailySummaries: List<AppUsageSummary>,
     selectedDayIndex: Int,
+    samples: List<BatterySample>,
     monitoringActive: Boolean,
     onSelectDay: (Int) -> Unit,
     onRequestPermission: () -> Unit,
@@ -1346,6 +1437,26 @@ private fun BatteryUsageTab(
     val palette = LocalNothingPalette.current
     val context = LocalContext.current
     var selectedAppForOptions by remember { mutableStateOf<AppUsageItem?>(null) }
+    var overviewExpanded by remember { mutableStateOf(false) }
+    var timelineFilter by remember { mutableStateOf(0) } // 0 = All, 1 = Charging, 2 = Discharging
+
+    val daySamples = remember(samples, summary.dateKey) {
+        if (summary.dateKey.isBlank()) {
+            samples
+        } else {
+            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            samples.filter { fmt.format(Date(it.timestampMillis)) == summary.dateKey }
+        }
+    }
+    val (dayChargedPct, dayDischargedPct) = remember(daySamples) {
+        var charged = 0
+        var discharged = 0
+        for (i in 1 until daySamples.size) {
+            val diff = daySamples[i].level - daySamples[i - 1].level
+            if (diff > 0) charged += diff else if (diff < 0) discharged += -diff
+        }
+        charged to discharged
+    }
 
     if (!hasUsageAccess) {
         Box(
@@ -1431,27 +1542,66 @@ private fun BatteryUsageTab(
             }
         }
 
+        // Merged Daily Overview Card (collapsed by default; dropdown arrow reveals interactive graph & details)
         item {
-            NothingCard {
+            val filteredSamples = remember(daySamples, timelineFilter) {
+                when (timelineFilter) {
+                    1 -> daySamples.filter { it.isCharging }
+                    2 -> daySamples.filter { !it.isCharging }
+                    else -> daySamples
+                }
+            }
+            var inspectedSample by remember(filteredSamples) {
+                mutableStateOf(filteredSamples.lastOrNull())
+            }
+            val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+            val totalBgTimeMs = remember(summary.apps) {
+                summary.apps.sumOf { it.backgroundServiceTimeMs }
+            }
+            val totalRxBytes = remember(summary.apps) {
+                summary.apps.sumOf { it.networkRxBytes }
+            }
+            val totalTxBytes = remember(summary.apps) {
+                summary.apps.sumOf { it.networkTxBytes }
+            }
+            val minLevel = daySamples.minOfOrNull { it.level }
+            val maxLevel = daySamples.maxOfOrNull { it.level }
+
+            NothingCard(
+                modifier = Modifier
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioLowBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                    .clickable { overviewExpanded = !overviewExpanded }
+            ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "SCREEN-ON TIME (${summary.dayLabel.uppercase()})",
+                                text = "DAILY OVERVIEW (${summary.dayLabel.uppercase()})",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
                                 letterSpacing = 0.6.sp,
                                 color = palette.textMuted
                             )
                             Text(
-                                text = formatDuration(summary.totalScreenOnTimeMs),
-                                style = MaterialTheme.typography.headlineMedium,
+                                text = if (monitoringActive) {
+                                    String.format(Locale.US, "~%.0f%% Est. Used", summary.totalEstimatedDrainPercent)
+                                } else {
+                                    formatDuration(summary.totalScreenOnTimeMs)
+                                },
+                                style = MaterialTheme.typography.headlineSmall,
                                 fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         IconButton(onClick = onRefresh) {
@@ -1459,21 +1609,144 @@ private fun BatteryUsageTab(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        UsageSummaryStat("SCREEN-ON", formatDuration(summary.totalScreenOnTimeMs))
                         UsageSummaryStat("WAKE-UPS", "${summary.totalWakeups}")
                         UsageSummaryStat("DATA USED", formatBytes(summary.totalNetworkBytes))
-                        UsageSummaryStat(
-                            "EST. BATTERY",
-                            if (monitoringActive) {
-                                String.format(Locale.US, "~%.0f%%", summary.totalEstimatedDrainPercent)
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (daySamples.size >= 2) {
+                                "+$dayChargedPct% charged • -$dayDischargedPct% used"
                             } else {
-                                "OFF"
-                            }
+                                "Tap for detailed timeline & breakdown"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = if (daySamples.size >= 2) palette.accent else palette.textMuted
                         )
+                        Icon(
+                            imageVector = if (overviewExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = if (overviewExpanded) "Collapse details" else "Expand details",
+                            tint = palette.textMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    if (overviewExpanded) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("All", "Charging", "Discharging").forEachIndexed { idx, label ->
+                                FilterChip(
+                                    selected = timelineFilter == idx,
+                                    onClick = { timelineFilter = idx },
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 11.sp
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = palette.accent,
+                                        selectedLabelColor = palette.onAccent
+                                    )
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        BatteryChart(
+                            samples = filteredSamples,
+                            interactive = true,
+                            onSelectSample = { inspectedSample = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(160.dp)
+                        )
+
+                        inspectedSample?.let { sample ->
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = palette.elevatedCard,
+                                border = BorderStroke(1.dp, palette.hairlineBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "POINT AT ${timeFmt.format(Date(sample.timestampMillis))} • Tap or drag graph",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = palette.accent,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    DetailRow(
+                                        "LEVEL & STATE",
+                                        "${sample.level}% (${if (sample.isCharging) "Charging" else "Discharging"})"
+                                    )
+                                    DetailRow(
+                                        "CURRENT & VOLTAGE",
+                                        "${sample.currentMa} mA • ${String.format(Locale.US, "%.2f V", sample.voltageVolts)}"
+                                    )
+                                    DetailRow(
+                                        "TEMPERATURE",
+                                        String.format(Locale.US, "%.1f°C", sample.temperatureCelsius)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = palette.elevatedCard,
+                            border = BorderStroke(1.dp, palette.hairlineBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                DetailRow("SCREEN-ON TIME", formatDuration(summary.totalScreenOnTimeMs))
+                                DetailRow("BACKGROUND ACTIVITY", formatDuration(totalBgTimeMs))
+                                DetailRow("WAKE-UPS", "${summary.totalWakeups}")
+                                DetailRow("DATA DOWNLOADED", formatBytes(totalRxBytes))
+                                DetailRow("DATA UPLOADED", formatBytes(totalTxBytes))
+                                DetailRow(
+                                    "EST. BATTERY USED",
+                                    if (monitoringActive) {
+                                        String.format(
+                                            Locale.US,
+                                            "~%.1f%% (~%d mAh)",
+                                            summary.totalEstimatedDrainPercent,
+                                            summary.totalEstimatedDrainMah.toInt()
+                                        )
+                                    } else {
+                                        "Monitoring off"
+                                    }
+                                )
+                                DetailRow("TOTAL CHARGED", "+$dayChargedPct%")
+                                DetailRow("TOTAL DISCHARGED", "-$dayDischargedPct%")
+                                if (minLevel != null && maxLevel != null) {
+                                    DetailRow("BATTERY RANGE", "$minLevel% – $maxLevel%")
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2022,11 +2295,15 @@ private fun DrawableIcon(
 @Composable
 private fun BatteryChart(
     samples: List<BatterySample>,
+    interactive: Boolean = false,
+    onSelectSample: ((BatterySample) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalNothingPalette.current
-    val lineColor = palette.accent
+    val dischargeColor = palette.accent
+    val chargeColor = Color(0xFF22C55E)
     val gridColor = palette.hairlineBorder
+    var selectedIndex by remember(samples) { mutableStateOf<Int?>(null) }
 
     if (samples.size < 2) {
         Box(
@@ -2034,7 +2311,7 @@ private fun BatteryChart(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "PENDING — Collecting trend samples.",
+                text = "Collecting samples — check back in a few minutes.",
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 color = palette.textMuted
@@ -2043,53 +2320,218 @@ private fun BatteryChart(
         return
     }
 
-    Canvas(modifier = modifier) {
-        val width = size.width
-        val height = size.height
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val firstSample = samples.first()
+    val midSample = samples[samples.size / 2]
+    val lastSample = samples.last()
+    val delta = lastSample.level - firstSample.level
+    val deltaSign = if (delta > 0) "+" else ""
 
-        listOf(0.25f, 0.5f, 0.75f).forEach { frac ->
-            val y = height * frac
-            drawLine(
-                color = gridColor,
-                start = Offset(0f, y),
-                end = Offset(width, y),
-                strokeWidth = 1.dp.toPx()
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${firstSample.level}% -> ${lastSample.level}% ($deltaSign$delta%)",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = palette.textPrimary
             )
-        }
-
-        val stepX = width / (samples.size - 1).coerceAtLeast(1)
-        val linePath = Path()
-        val fillPath = Path()
-
-        samples.forEachIndexed { index, sample ->
-            val x = index * stepX
-            val y = height - (sample.level.coerceIn(0, 100) / 100f) * height
-            if (index == 0) {
-                linePath.moveTo(x, y)
-                fillPath.moveTo(x, height)
-                fillPath.lineTo(x, y)
-            } else {
-                linePath.lineTo(x, y)
-                fillPath.lineTo(x, y)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(dischargeColor)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Used",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = palette.textMuted
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(chargeColor)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Charged",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = palette.textMuted
+                    )
+                }
             }
         }
-        fillPath.lineTo(width, height)
-        fillPath.close()
 
-        drawPath(
-            path = fillPath,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    lineColor.copy(alpha = 0.25f),
-                    Color.Transparent
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("100%", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, fontFamily = FontFamily.Monospace, color = palette.textMuted)
+                Text("50%", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, fontFamily = FontFamily.Monospace, color = palette.textMuted)
+                Text("0%", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, fontFamily = FontFamily.Monospace, color = palette.textMuted)
+            }
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            val interactionModifier = if (interactive) {
+                Modifier
+                    .pointerInput(samples) {
+                        detectTapGestures { offset ->
+                            val idx = ((offset.x / size.width.coerceAtLeast(1)) * (samples.size - 1))
+                                .toInt()
+                                .coerceIn(0, samples.lastIndex)
+                            selectedIndex = idx
+                            onSelectSample?.invoke(samples[idx])
+                        }
+                    }
+                    .pointerInput(samples) {
+                        detectHorizontalDragGestures { change, _ ->
+                            val idx = ((change.position.x / size.width.coerceAtLeast(1)) * (samples.size - 1))
+                                .toInt()
+                                .coerceIn(0, samples.lastIndex)
+                            selectedIndex = idx
+                            onSelectSample?.invoke(samples[idx])
+                        }
+                    }
+            } else {
+                Modifier
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(vertical = 4.dp)
+                    .then(interactionModifier)
+            ) {
+                val width = size.width
+                val height = size.height
+
+                listOf(0f, 0.5f, 1f).forEach { frac ->
+                    val y = height * frac
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(0f, y),
+                        end = Offset(width, y),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
+
+                val stepX = width / (samples.size - 1).coerceAtLeast(1)
+                val fillPath = Path()
+
+                samples.forEachIndexed { index, sample ->
+                    val x = index * stepX
+                    val y = height - (sample.level.coerceIn(0, 100) / 100f) * height
+                    if (index == 0) {
+                        fillPath.moveTo(x, height)
+                        fillPath.lineTo(x, y)
+                    } else {
+                        fillPath.lineTo(x, y)
+                    }
+                }
+                fillPath.lineTo(width, height)
+                fillPath.close()
+
+                drawPath(
+                    path = fillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            dischargeColor.copy(alpha = 0.20f),
+                            Color.Transparent
+                        )
+                    )
                 )
+
+                for (i in 1 until samples.size) {
+                    val prev = samples[i - 1]
+                    val curr = samples[i]
+                    val x1 = (i - 1) * stepX
+                    val y1 = height - (prev.level.coerceIn(0, 100) / 100f) * height
+                    val x2 = i * stepX
+                    val y2 = height - (curr.level.coerceIn(0, 100) / 100f) * height
+                    val segColor = if (curr.isCharging) chargeColor else dischargeColor
+                    drawLine(
+                        color = segColor,
+                        start = Offset(x1, y1),
+                        end = Offset(x2, y2),
+                        strokeWidth = 2.5.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+
+                selectedIndex?.takeIf { it in samples.indices }?.let { idx ->
+                    val sel = samples[idx]
+                    val sx = idx * stepX
+                    val sy = height - (sel.level.coerceIn(0, 100) / 100f) * height
+                    val dotColor = if (sel.isCharging) chargeColor else dischargeColor
+                    drawLine(
+                        color = palette.textMuted.copy(alpha = 0.5f),
+                        start = Offset(sx, 0f),
+                        end = Offset(sx, height),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                    drawCircle(
+                        color = dotColor,
+                        radius = 4.5.dp.toPx(),
+                        center = Offset(sx, sy)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 30.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = timeFmt.format(Date(firstSample.timestampMillis)),
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 9.sp,
+                fontFamily = FontFamily.Monospace,
+                color = palette.textMuted
             )
-        )
-        drawPath(
-            path = linePath,
-            color = lineColor,
-            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
-        )
+            Text(
+                text = timeFmt.format(Date(midSample.timestampMillis)),
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 9.sp,
+                fontFamily = FontFamily.Monospace,
+                color = palette.textMuted
+            )
+            Text(
+                text = timeFmt.format(Date(lastSample.timestampMillis)),
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 9.sp,
+                fontFamily = FontFamily.Monospace,
+                color = palette.textMuted
+            )
+        }
     }
 }
 
