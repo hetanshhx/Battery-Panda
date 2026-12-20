@@ -2,6 +2,19 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [1.2.3] - 2026-12-20
+
+### Added
+- Added a hidden Easter egg
+- Expanded **Real-Time Recommendations** pool and rotated tips automatically over time
+
+### Changed
+- Limited **Real-Time Recommendations** on the Stats page to 2 items at a time
+- Made the Overview dot-matrix battery widget static with a bolder 4x6 dot grid
+
+### Fixed
+- Fixed truncated multi-line subtitles on Settings toggle switches while keeping single-line truncation on **Data // Storage & About** rows
+
 ## [1.2.2] - 2026-12-20
 
 ### Added

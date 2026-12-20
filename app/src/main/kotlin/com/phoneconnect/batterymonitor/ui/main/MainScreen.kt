@@ -15,13 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -95,6 +89,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -113,6 +108,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -126,6 +122,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.phoneconnect.batterymonitor.R
 import com.phoneconnect.batterymonitor.data.AppSettings
 import com.phoneconnect.batterymonitor.data.AppUsageItem
 import com.phoneconnect.batterymonitor.data.AppUsageSummary
@@ -134,12 +131,13 @@ import com.phoneconnect.batterymonitor.data.BatterySnapshot
 import com.phoneconnect.batterymonitor.data.TemperatureUnit
 import com.phoneconnect.batterymonitor.data.ThemeMode
 import com.phoneconnect.batterymonitor.ui.theme.LocalNothingPalette
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.random.Random
 
 @Composable
 fun MainScreen(viewModel: MainScreenViewModel) {
@@ -150,6 +148,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
     val palette = LocalNothingPalette.current
 
     var appEntered by remember { mutableStateOf(false) }
+    var showPandaFactsDialog by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         appEntered = true
     }
@@ -227,6 +226,10 @@ fun MainScreen(viewModel: MainScreenViewModel) {
         )
     }
 
+    if (showPandaFactsDialog) {
+        PandaFactsEasterEggDialog(onDismiss = { showPandaFactsDialog = false })
+    }
+
     AnimatedVisibility(
         visible = appEntered,
         enter = fadeIn(animationSpec = tween(420)) +
@@ -258,7 +261,8 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                 NothingTopBar(
                     iconRes = uiState.settings.colorProfile.foregroundDrawableRes(),
                     monitoringActive = uiState.settings.monitoringEnabled,
-                    onToggleMonitoring = onToggleMonitoring
+                    onToggleMonitoring = onToggleMonitoring,
+                    onPandaClick = { showPandaFactsDialog = true }
                 )
 
                 HorizontalPager(
@@ -330,7 +334,8 @@ fun MainScreen(viewModel: MainScreenViewModel) {
 private fun NothingTopBar(
     iconRes: Int,
     monitoringActive: Boolean,
-    onToggleMonitoring: (Boolean) -> Unit
+    onToggleMonitoring: (Boolean) -> Unit,
+    onPandaClick: () -> Unit
 ) {
     val palette = LocalNothingPalette.current
 
@@ -346,7 +351,10 @@ private fun NothingTopBar(
                 shape = CircleShape,
                 color = Color.White,
                 border = BorderStroke(1.dp, palette.hairlineBorder),
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onPandaClick)
             ) {
                 Image(
                     painter = painterResource(id = iconRes),
@@ -533,12 +541,21 @@ private fun OverallBatteryStatsTab(
     val context = LocalContext.current
     val monitoringOn = snapshot.liveMonitoringActive
     var activeDetailSection by remember { mutableStateOf<StatsDetailSection?>(null) }
+    var tipRotationTick by remember { mutableIntStateOf(0) }
 
-    val tips = remember(snapshot, settings, context) {
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            tipRotationTick++
+        }
+    }
+
+    val tips = remember(snapshot, settings, context, tipRotationTick) {
         buildRealtimeBatteryTips(
             context = context,
             snapshot = snapshot,
             settings = settings,
+            rotationTick = tipRotationTick,
             onOpenUsage = onOpenUsage
         )
     }
@@ -763,17 +780,41 @@ private fun buildRealtimeBatteryTips(
     context: Context,
     snapshot: BatterySnapshot,
     settings: AppSettings,
+    rotationTick: Int,
     onOpenUsage: () -> Unit
 ): List<RealtimeTip> {
-    val tips = mutableListOf<RealtimeTip>()
+    val urgentTips = mutableListOf<RealtimeTip>()
+    val contextualTips = mutableListOf<RealtimeTip>()
     val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val isPowerSave = powerManager?.isPowerSaveMode == true
+
+    if (snapshot.temperatureCelsius >= 37f) {
+        urgentTips.add(
+            RealtimeTip(
+                title = "Battery Is Running Warm",
+                description = "Heat accelerates long-term battery wear. Remove thick cases while charging and avoid heavy gaming until it cools down."
+            )
+        )
+    }
+
+    if (!snapshot.isCharging && snapshot.level <= 20 && !isPowerSave) {
+        urgentTips.add(
+            RealtimeTip(
+                title = "Low Battery (${snapshot.level}%)",
+                description = "Turn on Battery Saver or plug in soon—avoid letting lithium-ion batteries drain to 0% regularly.",
+                actionLabel = "Battery Saver",
+                onAction = {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) }
+                }
+            )
+        )
+    }
 
     val aodEnabled = runCatching {
         Settings.Secure.getInt(context.contentResolver, "doze_always_on", 0) == 1
     }.getOrDefault(false)
     if (aodEnabled) {
-        tips.add(
+        contextualTips.add(
             RealtimeTip(
                 title = "Always-On Display is ON",
                 description = "Keeping the screen awake on standby uses extra battery all day. Turning it off can noticeably extend standby time.",
@@ -799,7 +840,7 @@ private fun buildRealtimeBatteryTips(
         mode == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL && brightness > 185
     }.getOrDefault(false)
     if (manualHighBrightness) {
-        tips.add(
+        contextualTips.add(
             RealtimeTip(
                 title = "High Manual Screen Brightness",
                 description = "Manual brightness is set high. Enabling Adaptive Brightness helps save power indoors.",
@@ -815,7 +856,7 @@ private fun buildRealtimeBatteryTips(
         Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 30_000) > 60_000
     }.getOrDefault(false)
     if (longScreenTimeout) {
-        tips.add(
+        contextualTips.add(
             RealtimeTip(
                 title = "Long Screen Timeout",
                 description = "Your screen stays on for over a minute when idle. Setting screen timeout to 30s–1m avoids wasted display drain.",
@@ -827,38 +868,18 @@ private fun buildRealtimeBatteryTips(
         )
     }
 
-    if (snapshot.temperatureCelsius >= 37f) {
-        tips.add(
-            RealtimeTip(
-                title = "Battery Is Running Warm",
-                description = "Heat accelerates long-term battery wear. Remove thick cases while charging and avoid heavy gaming until it cools down."
-            )
-        )
-    }
-
     if (snapshot.isCharging && snapshot.level >= 85) {
-        tips.add(
+        contextualTips.add(
             RealtimeTip(
                 title = "Near Full Charge (${snapshot.level}%)",
                 description = "Unplugging around 80%–90% for daily use reduces chemical stress and helps preserve battery capacity over time."
-            )
-        )
-    } else if (!snapshot.isCharging && snapshot.level <= 20 && !isPowerSave) {
-        tips.add(
-            RealtimeTip(
-                title = "Low Battery (${snapshot.level}%)",
-                description = "Turn on Battery Saver or plug in soon—avoid letting lithium-ion batteries drain to 0% regularly.",
-                actionLabel = "Battery Saver",
-                onAction = {
-                    runCatching { context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) }
-                }
             )
         )
     }
 
     val rate = snapshot.drainRatePercentPerHour
     if (!snapshot.isCharging && rate != null && rate >= 15f) {
-        tips.add(
+        contextualTips.add(
             RealtimeTip(
                 title = "Higher-Than-Usual Drain (${String.format(Locale.US, "%.1f", rate)}%/hr)",
                 description = "Active foreground or background tasks are drawing power quickly. Check the Usage tab to spot top consumers.",
@@ -869,7 +890,7 @@ private fun buildRealtimeBatteryTips(
     }
 
     if (settings.themeMode == ThemeMode.LIGHT) {
-        tips.add(
+        contextualTips.add(
             RealtimeTip(
                 title = "Try Dark Mode for OLED Savings",
                 description = "On AMOLED/OLED screens, dark backgrounds use less display power than bright white interfaces."
@@ -877,7 +898,7 @@ private fun buildRealtimeBatteryTips(
         )
     }
 
-    val fallbackPool = listOf(
+    val generalPool = listOf(
         RealtimeTip(
             title = "Keep Charge Between 20% and 80%",
             description = "Partial charge cycles put much less chemical stress on lithium-ion cells than frequent 0% to 100% cycles."
@@ -891,17 +912,29 @@ private fun buildRealtimeBatteryTips(
         RealtimeTip(
             title = "Avoid Heat While Fast Charging",
             description = "Charging on soft surfaces (like beds or pillows) traps heat. Place your phone on a cool, flat surface while charging."
+        ),
+        RealtimeTip(
+            title = "Turn Off Unused Radios",
+            description = "Disabling Hotspot, Nearby Share, or Location scanning when not needed reduces background wake-ups."
+        ),
+        RealtimeTip(
+            title = "Switch to Wi-Fi Over Weak Cellular",
+            description = "A weak 5G/LTE signal forces the modem to boost power. Using Wi-Fi indoors noticeably lowers idle drain."
+        ),
+        RealtimeTip(
+            title = "Lower Refresh Rate for Extra Hours",
+            description = "If you don't need 120Hz all day, switching to 60Hz or adaptive refresh can add meaningful screen-on time.",
+            actionLabel = "Display Settings",
+            onAction = {
+                runCatching { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
+            }
         )
     )
-    if (tips.size < 2) {
-        val offset = ((System.currentTimeMillis() / 3_600_000L) % fallbackPool.size).toInt()
-        for (i in fallbackPool.indices) {
-            if (tips.size >= 3) break
-            tips.add(fallbackPool[(offset + i) % fallbackPool.size])
-        }
-    }
 
-    return tips.take(3)
+    val seed = (System.currentTimeMillis() / 30_000L) + rotationTick
+    val rng = Random(seed)
+    val rotatedPool = (contextualTips + generalPool).shuffled(rng)
+    return (urgentTips + rotatedPool).distinctBy { it.title }.take(2)
 }
 
 @Composable
@@ -1282,34 +1315,6 @@ private fun NothingDotMatrixBatteryWidget(
     borderColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val animatedLevel by animateFloatAsState(
-        targetValue = level.coerceIn(0, 100) / 100f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "battery_widget_level"
-    )
-    val infiniteTransition = rememberInfiniteTransition(label = "battery_widget_anim")
-    val wavePhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isCharging) 1400 else 2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wave_phase"
-    )
-    val breathe by infiniteTransition.animateFloat(
-        initialValue = 0.78f,
-        targetValue = 1.18f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1100, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "breathe"
-    )
-
     val chargeGreen = Color(0xFF22C55E)
     val activeColor = if (isCharging) chargeGreen else accentColor
 
@@ -1318,7 +1323,7 @@ private fun NothingDotMatrixBatteryWidget(
         val h = size.height
 
         // Top terminal cap
-        val capW = w * 0.34f
+        val capW = w * 0.36f
         val capH = h * 0.065f
         val bodyTop = capH + 3.dp.toPx()
         val bodyH = h - bodyTop
@@ -1339,46 +1344,31 @@ private fun NothingDotMatrixBatteryWidget(
             style = Stroke(width = 1.8.dp.toPx())
         )
 
-        // 5x8 dot-matrix grid inside the battery body
-        val cols = 5
-        val rows = 8
-        val padX = 11.dp.toPx()
-        val padY = 11.dp.toPx()
+        // 4x6 bold dot-matrix grid inside the battery body
+        val cols = 4
+        val rows = 6
+        val padX = 10.dp.toPx()
+        val padY = 10.dp.toPx()
         val gridW = w - padX * 2
         val gridH = bodyH - padY * 2
         val cellW = gridW / cols
         val cellH = gridH / rows
-        val baseDotR = 3.dp.toPx()
+        val dotRadius = 4.3.dp.toPx()
 
-        val exactLitRows = animatedLevel * rows
-        val litRows = exactLitRows.toInt().coerceIn(if (level > 0) 1 else 0, rows)
-        val waveRow = (wavePhase * (rows + 2)).toInt() - 1
+        val litRows = ((level.coerceIn(0, 100) / 100f) * rows)
+            .toInt()
+            .coerceIn(if (level > 0) 1 else 0, rows)
 
         for (r in 0 until rows) {
             val rowFromBottom = rows - 1 - r
             val isLit = rowFromBottom < litRows
-            val isTopLitRow = litRows > 0 && rowFromBottom == litRows - 1
-            val isWaveHighlight = isCharging && rowFromBottom == waveRow
-
-            val dotColor = when {
-                isWaveHighlight -> Color.White.copy(alpha = 0.92f)
-                isLit -> activeColor
-                isCharging && rowFromBottom == litRows -> activeColor.copy(alpha = 0.25f)
-                else -> inactiveColor
-            }
-            val radius = when {
-                isWaveHighlight -> baseDotR * 1.22f
-                isTopLitRow -> baseDotR * breathe
-                isLit -> baseDotR
-                else -> baseDotR * 0.78f
-            }
-
+            val dotColor = if (isLit) activeColor else inactiveColor
             val cy = bodyTop + padY + (r + 0.5f) * cellH
             for (c in 0 until cols) {
                 val cx = padX + (c + 0.5f) * cellW
                 drawCircle(
                     color = dotColor,
-                    radius = radius,
+                    radius = dotRadius,
                     center = Offset(cx, cy)
                 )
             }
@@ -1399,10 +1389,123 @@ private fun NothingDotMatrixBatteryWidget(
             }
             drawPath(
                 path = bolt,
-                color = Color.Black.copy(alpha = 0.35f),
-                style = Stroke(width = 3.dp.toPx())
+                color = Color.Black.copy(alpha = 0.45f),
+                style = Stroke(width = 3.2.dp.toPx())
             )
             drawPath(path = bolt, color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun PandaFactsEasterEggDialog(onDismiss: () -> Unit) {
+    val palette = LocalNothingPalette.current
+    val dailyItems = remember {
+        val allFacts = listOf(
+            "Giant pandas spend around 10 to 16 hours a day munching on bamboo—eating up to 12–38 kg daily.",
+            "Despite being classified as carnivores, 99% of a giant panda's diet consists of bamboo.",
+            "Pandas have a 'pseudo-thumb'—an enlarged wrist bone that helps them grip bamboo stalks tightly.",
+            "Newborn panda cubs are tiny: about the size of a stick of butter (roughly 100 grams), 1/900th their mother's weight.",
+            "Giant pandas do not hibernate like other bears; instead, they move to lower, warmer elevations in winter.",
+            "A group of pandas is playfully called an 'embarrassment' of pandas.",
+            "Giant pandas are great climbers and can also swim comfortably.",
+            "Unlike many bears, giant pandas have vertical slit pupils—similar to domestic cats—helping them see in dim forests.",
+            "Panda cubs are born completely pink, blind, and hairless, developing their iconic black-and-white markings after a few weeks.",
+            "Wild giant pandas live exclusively in the misty bamboo forests of central China's mountain ranges.",
+            "Pandas have 42 teeth with extra-large molars and strong jaw muscles built specifically for crushing tough bamboo.",
+            "Every giant panda's facial markings are slightly unique, almost like a natural fingerprint.",
+            "Giant pandas can peel and eat a bamboo shoot in under 40 seconds.",
+            "A giant panda's thick, wooly coat keeps it warm in damp, snowy mountain forests.",
+            "Giant pandas communicate through 11 distinct vocalizations, including bleats, honks, and barks.",
+            "Because bamboo is low in nutrients, pandas rest for several hours between meals to conserve energy."
+        )
+        val allPhotos = listOf(
+            R.drawable.panda_photo_1,
+            R.drawable.panda_photo_2,
+            R.drawable.panda_photo_3,
+            R.drawable.panda_photo_4
+        )
+        val cal = Calendar.getInstance()
+        val daySeed = cal.get(Calendar.YEAR) * 1000L + cal.get(Calendar.DAY_OF_YEAR)
+        val rng = Random(daySeed)
+        val todaysFacts = allFacts.shuffled(rng).take(4)
+        val todaysPhotos = allPhotos.shuffled(rng)
+        todaysFacts.zip(todaysPhotos)
+    }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { dailyItems.size })
+
+    Dialog(onDismissRequest = onDismiss) {
+        NothingCard {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "PANDA FACTS",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${pagerState.currentPage + 1} / ${dailyItems.size}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = palette.accent
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "SWIPE LEFT OR RIGHT",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = palette.textMuted
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxWidth()
+                ) { page ->
+                    val (fact, photoRes) = dailyItems[page]
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = palette.elevatedCard,
+                        border = BorderStroke(1.dp, palette.hairlineBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column {
+                            Image(
+                                painter = painterResource(id = photoRes),
+                                contentDescription = "Giant Panda",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(170.dp)
+                            )
+                            Text(
+                                text = fact,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textPrimary,
+                                modifier = Modifier.padding(14.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.accent,
+                        contentColor = palette.onAccent
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("CLOSE", fontFamily = FontFamily.Monospace)
+                }
+            }
         }
     }
 }
