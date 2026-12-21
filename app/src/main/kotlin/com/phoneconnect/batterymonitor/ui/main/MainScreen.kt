@@ -1,6 +1,7 @@
 package com.phoneconnect.batterymonitor.ui.main
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,19 +9,28 @@ import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.opengl.GLES20
 import android.os.Build
+import android.os.Environment
 import android.os.PowerManager
+import android.os.StatFs
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -76,6 +86,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -138,11 +149,14 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
+import javax.microedition.khronos.egl.EGL10
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.egl.EGLContext
 
 @Composable
 fun MainScreen(viewModel: MainScreenViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val palette = LocalNothingPalette.current
@@ -202,7 +216,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
     }
 
     val navigateToTab: (Int) -> Unit = { target ->
-        val clamped = target.coerceIn(0, 2)
+        val clamped = target.coerceIn(0, 3)
         coroutineScope.launch {
             pagerState.animateScrollToPage(
                 page = clamped,
@@ -275,7 +289,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                             snapshot = uiState.snapshot,
                             samples = uiState.samples,
                             settings = uiState.settings,
-                            onOpenSettings = { navigateToTab(2) },
+                            onOpenSettings = { navigateToTab(3) },
                             onOpenUsage = { navigateToTab(1) }
                         )
 
@@ -294,7 +308,12 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                             onRefresh = { viewModel.refreshUsageStats(force = true) }
                         )
 
-                        2 -> SettingsTab(
+                        2 -> DeviceSpecsTab(
+                            snapshot = uiState.snapshot,
+                            settings = uiState.settings
+                        )
+
+                        3 -> SettingsTab(
                             settings = uiState.settings,
                             detectedDesignCapacityMah = uiState.snapshot.designCapacityMah,
                             sampleCount = uiState.samples.size,
@@ -309,6 +328,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                             onSetHighTempAlert = viewModel::setHighTempAlertEnabled,
                             onSetChargeAlarmEnabled = viewModel::setChargeAlarmEnabled,
                             onSetChargeAlarmPercent = viewModel::setChargeAlarmPercent,
+                            onSetDualCellBattery = viewModel::setDualCellBattery,
                             onClearHistory = viewModel::clearHistory
                         )
                     }
@@ -435,9 +455,10 @@ private fun NothingFloatingDock(
 ) {
     val palette = LocalNothingPalette.current
     val tabs = listOf(
-        Triple(0, "STATS", Icons.Rounded.BatteryFull),
+        Triple(0, "GENERAL", Icons.Rounded.BatteryFull),
         Triple(1, "USAGE", Icons.Rounded.Apps),
-        Triple(2, "SETTINGS", Icons.Rounded.Settings)
+        Triple(2, "DEVICE", Icons.Rounded.PhoneAndroid),
+        Triple(3, "SETTINGS", Icons.Rounded.Settings)
     )
     var accumulatedDrag by remember { mutableFloatStateOf(0f) }
 
@@ -468,8 +489,8 @@ private fun NothingFloatingDock(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             tabs.forEach { (index, label, icon) ->
@@ -485,10 +506,10 @@ private fun NothingFloatingDock(
                         .clip(RoundedCornerShape(26.dp))
                         .clickable { onSelectTab(index) }
                 ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         Icon(
                             imageVector = icon,
@@ -496,15 +517,17 @@ private fun NothingFloatingDock(
                             tint = fgColor,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            letterSpacing = 0.5.sp,
+                            letterSpacing = 0.4.sp,
                             color = fgColor,
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -541,21 +564,12 @@ private fun OverallBatteryStatsTab(
     val context = LocalContext.current
     val monitoringOn = snapshot.liveMonitoringActive
     var activeDetailSection by remember { mutableStateOf<StatsDetailSection?>(null) }
-    var tipRotationTick by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(30_000L)
-            tipRotationTick++
-        }
-    }
-
-    val tips = remember(snapshot, settings, context, tipRotationTick) {
+    val tips = remember(snapshot, settings, context) {
         buildRealtimeBatteryTips(
             context = context,
             snapshot = snapshot,
             settings = settings,
-            rotationTick = tipRotationTick,
             onOpenUsage = onOpenUsage
         )
     }
@@ -678,10 +692,11 @@ private fun OverallBatteryStatsTab(
                         onClick = { activeDetailSection = StatsDetailSection.TEMPERATURE },
                         modifier = Modifier.weight(1f)
                     )
+                    val combinedCycles = (snapshot.cycleCount?.takeIf { it > 0 } ?: 0).toFloat() + snapshot.trackedCycles
                     NothingMetricTile(
                         icon = Icons.Rounded.Replay,
                         label = "BATTERY CYCLES",
-                        value = snapshot.cycleCount?.let { "$it Cycles" } ?: "Not reported",
+                        value = String.format(Locale.US, "%.2f Cycles", combinedCycles),
                         detail = "${snapshot.sessionCount} tracked sessions",
                         onClick = { activeDetailSection = StatsDetailSection.CYCLES_CAPACITY },
                         modifier = Modifier.weight(1f)
@@ -780,7 +795,6 @@ private fun buildRealtimeBatteryTips(
     context: Context,
     snapshot: BatterySnapshot,
     settings: AppSettings,
-    rotationTick: Int,
     onOpenUsage: () -> Unit
 ): List<RealtimeTip> {
     val urgentTips = mutableListOf<RealtimeTip>()
@@ -931,69 +945,120 @@ private fun buildRealtimeBatteryTips(
         )
     )
 
-    val seed = (System.currentTimeMillis() / 30_000L) + rotationTick
+    val seed = (System.currentTimeMillis() / 3_600_000L)
     val rng = Random(seed)
     val rotatedPool = (contextualTips + generalPool).shuffled(rng)
-    return (urgentTips + rotatedPool).distinctBy { it.title }.take(2)
+    return (urgentTips + rotatedPool).distinctBy { it.title }
 }
 
 @Composable
 private fun RealtimeSuggestionsCard(tips: List<RealtimeTip>) {
     val palette = LocalNothingPalette.current
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { tips.size.coerceAtLeast(1) })
+
+    LaunchedEffect(tips.size, pagerState.isScrollInProgress) {
+        if (tips.size > 1 && !pagerState.isScrollInProgress) {
+            while (true) {
+                delay(6_000L)
+                val nextPage = (pagerState.currentPage + 1) % tips.size
+                pagerState.animateScrollToPage(
+                    page = nextPage,
+                    animationSpec = tween(durationMillis = 480)
+                )
+            }
+        }
+    }
+
     NothingCard {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.Lightbulb,
-                    contentDescription = null,
-                    tint = palette.accent,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "REAL-TIME RECOMMENDATIONS",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lightbulb,
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "REAL-TIME RECOMMENDATIONS",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (tips.isNotEmpty()) {
+                    Text(
+                        text = "${pagerState.currentPage + 1} / ${tips.size}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = palette.accent
+                    )
+                }
             }
 
-            tips.forEach { tip ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = palette.elevatedCard,
-                    border = BorderStroke(1.dp, palette.hairlineBorder),
+            if (tips.isNotEmpty()) {
+                HorizontalPager(
+                    state = pagerState,
+                    pageSpacing = 12.dp,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = tip.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.textPrimary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = tip.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = palette.textMuted
-                        )
-                        if (tip.actionLabel != null && tip.onAction != null) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            OutlinedButton(
-                                onClick = tip.onAction,
-                                border = BorderStroke(1.dp, palette.hairlineBorder),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                            ) {
+                ) { page ->
+                    val currentTip = tips[page]
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = palette.elevatedCard,
+                        border = BorderStroke(1.dp, palette.hairlineBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(142.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
                                 Text(
-                                    text = tip.actionLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = palette.accent
+                                    text = currentTip.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = currentTip.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textMuted,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            if (currentTip.actionLabel != null && currentTip.onAction != null) {
+                                OutlinedButton(
+                                    onClick = currentTip.onAction,
+                                    border = BorderStroke(1.dp, palette.hairlineBorder),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = currentTip.actionLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = palette.accent
+                                    )
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.height(1.dp))
                             }
                         }
                     }
@@ -1116,15 +1181,19 @@ private fun StatsDetailDialog(
         }
         StatsDetailSection.CYCLES_CAPACITY -> {
             title = "BATTERY CHARGE & DISCHARGE CYCLES"
-            summary = "One charge cycle equals using 100% of your battery's capacity across one or more sessions (for example, 50% twice)."
+            summary = "Combines Android's hardware cycle counter (when available) with cycles tracked from Battery Panda's logs."
+            val hwCycles = snapshot.cycleCount?.takeIf { it > 0 } ?: 0
+            val combinedCycles = hwCycles.toFloat() + snapshot.trackedCycles
             rows = listOf(
-                "CHARGE CYCLES" to (snapshot.cycleCount?.let { "$it Cycles" } ?: "Not reported by device"),
+                "COMBINED CYCLES" to String.format(Locale.US, "%.2f Cycles", combinedCycles),
+                "HARDWARE CYCLES (ANDROID)" to (if (hwCycles > 0) "$hwCycles Cycles" else "Not reported / 0"),
+                "APP-TRACKED CYCLES" to String.format(Locale.US, "%.2f Cycles", snapshot.trackedCycles),
                 "TRACKED SESSIONS" to "${snapshot.sessionCount} (10%+ sessions)",
                 "REMAINING CHARGE" to (snapshot.chargeCounterMah?.let { "$it mAh" } ?: "Unavailable")
             )
             recommendations = listOf(
                 "Shallow top-ups (e.g., 30% to 80%) cause less wear than full 0% to 100% cycles.",
-                "If your device doesn't report cycle count, monitor your Battery Health % over time instead.",
+                "Combined cycles include hardware cycles plus discharge cycles recorded by Battery Panda.",
                 "You can set a custom Design Capacity in Settings if your phone uses a dual-cell battery."
             )
         }
@@ -1299,7 +1368,7 @@ private fun NothingDotMatrixHeroCard(
                 isCharging = snapshot.isCharging,
                 accentColor = palette.accent,
                 inactiveColor = palette.dotInactive,
-                borderColor = palette.hairlineBorder,
+                borderColor = palette.textPrimary.copy(alpha = 0.65f),
                 modifier = Modifier.size(width = 86.dp, height = 118.dp)
             )
         }
@@ -1341,7 +1410,7 @@ private fun NothingDotMatrixBatteryWidget(
             topLeft = Offset(0f, bodyTop),
             size = Size(w, bodyH),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx()),
-            style = Stroke(width = 1.8.dp.toPx())
+            style = Stroke(width = 2.2.dp.toPx())
         )
 
         // 4x6 bold dot-matrix grid inside the battery body
@@ -1434,6 +1503,19 @@ private fun PandaFactsEasterEggDialog(onDismiss: () -> Unit) {
     }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { dailyItems.size })
 
+    LaunchedEffect(dailyItems.size, pagerState.isScrollInProgress) {
+        if (dailyItems.size > 1 && !pagerState.isScrollInProgress) {
+            while (true) {
+                delay(6_000L)
+                val nextPage = (pagerState.currentPage + 1) % dailyItems.size
+                pagerState.animateScrollToPage(
+                    page = nextPage,
+                    animationSpec = tween(durationMillis = 480)
+                )
+            }
+        }
+    }
+
     Dialog(onDismissRequest = onDismiss) {
         NothingCard {
             Column(modifier = Modifier.padding(20.dp)) {
@@ -1455,17 +1537,11 @@ private fun PandaFactsEasterEggDialog(onDismiss: () -> Unit) {
                         color = palette.accent
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "SWIPE LEFT OR RIGHT",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = palette.textMuted
-                )
                 Spacer(modifier = Modifier.height(14.dp))
 
                 HorizontalPager(
                     state = pagerState,
+                    pageSpacing = 12.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) { page ->
                     val (fact, photoRes) = dailyItems[page]
@@ -1518,6 +1594,7 @@ private fun NothingMetricTile(
     detail: String,
     accentHighlight: Boolean = false,
     dimmed: Boolean = false,
+    valueMaxLines: Int = 1,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1553,11 +1630,11 @@ private fun NothingMetricTile(
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (valueMaxLines > 1) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
                 color = if (dimmed) palette.textMuted else palette.textPrimary,
-                maxLines = 1,
+                maxLines = valueMaxLines,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -2236,6 +2313,7 @@ private fun DetailRow(label: String, value: String) {
     val palette = LocalNothingPalette.current
     Row(
         modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -2243,15 +2321,16 @@ private fun DetailRow(label: String, value: String) {
             style = MaterialTheme.typography.labelSmall,
             fontFamily = FontFamily.Monospace,
             color = palette.textMuted,
-            modifier = Modifier.weight(1f)
+            maxLines = 1,
+            modifier = Modifier.padding(end = 12.dp)
         )
-        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.labelSmall,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.End
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -2327,6 +2406,14 @@ private fun FirstLaunchOnboardingDialog(
                         actionLabel = if (hasUsageAccess) "GRANTED" else "OPEN SETTINGS",
                         completed = hasUsageAccess,
                         onAction = onOpenUsageAccess
+                    )
+                    SetupStepCard(
+                        step = "03",
+                        title = "ALERTS & DUAL-CELL BATTERIES",
+                        description = "Charge Alarm (90%) and Thermal Warning (42°C) are ON by default. If your phone uses a 2-cell fast-charging battery and readings look halved, enable Dual-Cell Battery in Settings.",
+                        actionLabel = null,
+                        completed = false,
+                        onAction = {}
                     )
                 }
 
@@ -2448,6 +2535,400 @@ private fun DrawableIcon(
         ) {
             Icon(Icons.Rounded.Apps, contentDescription = contentDescription)
         }
+    }
+}
+
+@Composable
+private fun DeviceSpecsTab(
+    snapshot: BatterySnapshot,
+    settings: AppSettings
+) {
+    val palette = LocalNothingPalette.current
+    val context = LocalContext.current
+
+    val hardware = remember(context, snapshot.designCapacityMah, snapshot.technology) {
+        val brand = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+        val friendlyModel = friendlyModelName(brand, Build.MODEL)
+        val deviceNickname = runCatching {
+            Settings.Global.getString(context.contentResolver, "device_name")
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+
+        val rawSoc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Build.SOC_MODEL.takeIf { it.isNotBlank() && it != "unknown" } ?: Build.HARDWARE
+        } else {
+            Build.HARDWARE
+        }
+        val cores = Runtime.getRuntime().availableProcessors()
+        val arch = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64"
+        val gpuName = readGpuRenderer()
+
+        val ramInfo = runCatching {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val memInfo = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(memInfo)
+            val usableGb = memInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
+            val availGb = memInfo.availMem / (1024.0 * 1024.0 * 1024.0)
+            val usedGb = (usableGb - availGb).coerceAtLeast(0.0)
+            val fraction = (usedGb / usableGb.coerceAtLeast(0.1)).toFloat().coerceIn(0f, 1f)
+            val advertised = readAdvertisedRamGb(context)
+            listOf(
+                "$advertised (${String.format(Locale.US, "%.1f GB usable", usableGb)})",
+                String.format(Locale.US, "%.1f / %.1f GB active", usedGb, usableGb),
+                String.format(Locale.US, "%.1f GB free", availGb),
+                fraction.toString()
+            )
+        }.getOrDefault(listOf("Unavailable", "Unavailable", "", "0"))
+
+        val displayPair = runCatching {
+            val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            val metrics = context.resources.displayMetrics
+            val (w, h) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bounds = wm.currentWindowMetrics.bounds
+                bounds.width() to bounds.height()
+            } else {
+                metrics.widthPixels to metrics.heightPixels
+            }
+            @Suppress("DEPRECATION")
+            val refreshHz = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                context.display.refreshRate.toInt()
+            } else {
+                wm.defaultDisplay?.refreshRate?.toInt() ?: 60
+            }
+            "${w}×${h}" to "${refreshHz} Hz"
+        }.getOrDefault("Unavailable" to "")
+
+        val storageTriple = runCatching {
+            val stat = StatFs(Environment.getDataDirectory().path)
+            val totalGb = stat.totalBytes / (1024.0 * 1024.0 * 1024.0)
+            val freeGb = stat.availableBytes / (1024.0 * 1024.0 * 1024.0)
+            val usedGb = (totalGb - freeGb).coerceAtLeast(0.0)
+            val fraction = (usedGb / totalGb.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
+            Triple(
+                String.format(Locale.US, "%.0f / %.0f GB used", usedGb, totalGb),
+                String.format(Locale.US, "%.0f GB free", freeGb),
+                fraction
+            )
+        }.getOrDefault(Triple("Unavailable", "", 0f))
+
+        val securityPatch = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Build.VERSION.SECURITY_PATCH.isNotBlank()) {
+            Build.VERSION.SECURITY_PATCH
+        } else {
+            "N/A"
+        }
+
+        object {
+            val model = friendlyModel
+            val nickname = deviceNickname
+            val modelCode = Build.MODEL
+            val osLabel = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+            val patch = securityPatch
+            val soc = friendlySocName(rawSoc)
+            val cpuSub = "$cores Cores • $arch"
+            val gpu = gpuName
+            val ramSpec = ramInfo[0]
+            val ramUsed = ramInfo[1]
+            val ramFree = ramInfo[2]
+            val ramFraction = ramInfo[3].toFloatOrNull() ?: 0f
+            val display = displayPair.first
+            val displaySub = displayPair.second
+            val storageUsed = storageTriple.first
+            val storageFree = storageTriple.second
+            val storageFraction = storageTriple.third
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 108.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            NothingSectionHeader("DEVICE // IDENTITY")
+        }
+
+        item {
+            NothingCard {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = hardware.nickname?.uppercase() ?: hardware.modelCode,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = palette.accent
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = hardware.model,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.textPrimary
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = palette.elevatedCard,
+                            border = BorderStroke(1.dp, palette.hairlineBorder)
+                        ) {
+                            Text(
+                                text = hardware.modelCode,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = palette.textMuted,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    DetailRow("OS VERSION", hardware.osLabel)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    DetailRow("SECURITY PATCH", hardware.patch)
+                }
+            }
+        }
+
+        item {
+            NothingSectionHeader("HARDWARE // MATRIX")
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    NothingMetricTile(
+                        icon = Icons.Rounded.Bolt,
+                        label = "PROCESSOR",
+                        value = hardware.soc.removePrefix("Qualcomm ").removePrefix("Samsung "),
+                        detail = hardware.cpuSub,
+                        valueMaxLines = 2,
+                        onClick = {},
+                        modifier = Modifier.weight(1f)
+                    )
+                    NothingMetricTile(
+                        icon = Icons.Rounded.Tune,
+                        label = "GRAPHICS",
+                        value = hardware.gpu,
+                        detail = "OpenGL ES",
+                        valueMaxLines = 2,
+                        onClick = {},
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    NothingMetricTile(
+                        icon = Icons.Rounded.PhoneAndroid,
+                        label = "DISPLAY",
+                        value = hardware.display,
+                        detail = hardware.displaySub,
+                        valueMaxLines = 2,
+                        onClick = {},
+                        modifier = Modifier.weight(1f)
+                    )
+                    NothingMetricTile(
+                        icon = Icons.Rounded.BatteryFull,
+                        label = "BATTERY",
+                        value = "${snapshot.designCapacityMah} mAh",
+                        detail = if (settings.dualCellBattery) "${snapshot.technology} • Dual-Cell" else snapshot.technology,
+                        valueMaxLines = 2,
+                        onClick = {},
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        item {
+            NothingSectionHeader("STORAGE // MEMORY")
+        }
+
+        item {
+            NothingCard {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "INTERNAL STORAGE",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = FontFamily.Monospace,
+                            color = palette.textMuted
+                        )
+                        Text(
+                            text = hardware.storageFree,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = palette.accent
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { hardware.storageFraction },
+                        color = palette.accent,
+                        trackColor = palette.dotInactive,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(50))
+                    )
+                    DetailRow("USAGE", hardware.storageUsed)
+                    HorizontalDivider(
+                        color = palette.hairlineBorder,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "MEMORY (RAM)",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = FontFamily.Monospace,
+                            color = palette.textMuted
+                        )
+                        Text(
+                            text = hardware.ramFree,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = palette.accent
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { hardware.ramFraction },
+                        color = palette.accent,
+                        trackColor = palette.dotInactive,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(50))
+                    )
+                    DetailRow("CAPACITY", hardware.ramSpec)
+                    DetailRow("ACTIVE", hardware.ramUsed)
+                }
+            }
+        }
+    }
+}
+
+private fun readAdvertisedRamGb(context: Context): String {
+    return runCatching {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memInfo = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(memInfo)
+        val rawGb = memInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
+        // Kernel MemTotal excludes hardware-reserved memory, so pick the smallest tier >= usable RAM.
+        val advertisedGb = listOf(2, 3, 4, 6, 8, 12, 16, 24, 32).firstOrNull {
+            it >= rawGb
+        } ?: rawGb.toInt().coerceAtLeast(1)
+        "$advertisedGb GB"
+    }.getOrDefault("Unavailable")
+}
+
+private fun readDisplaySummary(context: Context): String {
+    return runCatching {
+        val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val metrics = context.resources.displayMetrics
+        val (w, h) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = wm.currentWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            metrics.widthPixels to metrics.heightPixels
+        }
+        @Suppress("DEPRECATION")
+        val refreshHz = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.display?.refreshRate?.toInt() ?: 60
+        } else {
+            wm.defaultDisplay?.refreshRate?.toInt() ?: 60
+        }
+        "${w}x${h} • ${refreshHz} Hz"
+    }.getOrDefault("Unavailable")
+}
+
+private fun readGpuRenderer(): String {
+    return runCatching {
+        val egl = EGLContext.getEGL() as EGL10
+        val display = egl.eglGetDisplay(EGL10.EGL_DEFAULT_DISPLAY)
+        val version = IntArray(2)
+        egl.eglInitialize(display, version)
+        val configSpec = intArrayOf(
+            EGL10.EGL_RENDERABLE_TYPE, 4,
+            EGL10.EGL_NONE
+        )
+        val configs = arrayOfNulls<EGLConfig>(1)
+        val numConfig = IntArray(1)
+        egl.eglChooseConfig(display, configSpec, configs, 1, numConfig)
+        val config = configs[0] ?: return@runCatching "Unknown"
+        val contextAttribs = intArrayOf(0x3098, 2, EGL10.EGL_NONE)
+        val eglContext = egl.eglCreateContext(display, config, EGL10.EGL_NO_CONTEXT, contextAttribs)
+        val surfaceAttribs = intArrayOf(EGL10.EGL_WIDTH, 1, EGL10.EGL_HEIGHT, 1, EGL10.EGL_NONE)
+        val surface = egl.eglCreatePbufferSurface(display, config, surfaceAttribs)
+        egl.eglMakeCurrent(display, surface, surface, eglContext)
+        val renderer = GLES20.glGetString(GLES20.GL_RENDERER)?.takeIf { it.isNotBlank() } ?: "Unknown"
+        egl.eglMakeCurrent(display, EGL10.EGL_NO_SURFACE, EGL10.EGL_NO_SURFACE, EGL10.EGL_NO_CONTEXT)
+        egl.eglDestroySurface(display, surface)
+        egl.eglDestroyContext(display, eglContext)
+        egl.eglTerminate(display)
+        renderer
+    }.getOrDefault("Unknown")
+}
+
+private fun friendlyModelName(brand: String, model: String): String {
+    val upper = model.uppercase(Locale.US)
+    val known = when {
+        upper.startsWith("SM-S911") -> "Samsung Galaxy S23"
+        upper.startsWith("SM-S916") -> "Samsung Galaxy S23+"
+        upper.startsWith("SM-S918") -> "Samsung Galaxy S23 Ultra"
+        upper.startsWith("SM-S921") -> "Samsung Galaxy S24"
+        upper.startsWith("SM-S926") -> "Samsung Galaxy S24+"
+        upper.startsWith("SM-S928") -> "Samsung Galaxy S24 Ultra"
+        upper.startsWith("SM-S931") -> "Samsung Galaxy S25"
+        upper.startsWith("SM-S936") -> "Samsung Galaxy S25+"
+        upper.startsWith("SM-S938") -> "Samsung Galaxy S25 Ultra"
+        upper.startsWith("SM-S901") -> "Samsung Galaxy S22"
+        upper.startsWith("SM-S906") -> "Samsung Galaxy S22+"
+        upper.startsWith("SM-S908") -> "Samsung Galaxy S22 Ultra"
+        else -> null
+    }
+    return when {
+        known != null -> known
+        model.startsWith(brand, ignoreCase = true) -> model
+        else -> "$brand $model"
+    }
+}
+
+private fun friendlySocName(rawSoc: String): String {
+    val code = rawSoc.uppercase(Locale.US)
+    return when {
+        code.contains("SM8750") -> "Qualcomm Snapdragon 8 Elite"
+        code.contains("SM8650") -> "Qualcomm Snapdragon 8 Gen 3"
+        code.contains("SM8550") -> "Qualcomm Snapdragon 8 Gen 2"
+        code.contains("SM8475") -> "Qualcomm Snapdragon 8+ Gen 1"
+        code.contains("SM8450") -> "Qualcomm Snapdragon 8 Gen 1"
+        code.contains("SM8350") -> "Qualcomm Snapdragon 888"
+        code.contains("SM8250") -> "Qualcomm Snapdragon 865"
+        code.contains("SM7675") -> "Qualcomm Snapdragon 7+ Gen 3"
+        code.contains("SM7550") -> "Qualcomm Snapdragon 7 Gen 3"
+        code.contains("SM7475") -> "Qualcomm Snapdragon 7+ Gen 2"
+        code.contains("S5E9945") -> "Samsung Exynos 2400"
+        code.contains("S5E9935") -> "Samsung Exynos 2300"
+        code.contains("S5E9925") -> "Samsung Exynos 2200"
+        code.contains("S5E8845") -> "Samsung Exynos 1480"
+        code.contains("S5E8835") -> "Samsung Exynos 1380"
+        else -> rawSoc
     }
 }
 

@@ -2,6 +2,27 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [2.0.0] - 2026-12-21
+
+### Added
+- Dedicated **Device** tab displaying device identity, OS/security patch, Processor, Graphics (OpenGL ES), Display, Battery specs, Internal Storage, and Memory (RAM) usage
+- Customizable Nothing-style home-screen widgets (**Compact**, **Overview**, and **Daily Usage**) with theme/accent options, dot-matrix battery bar, and red/green battery trend graphs
+- **Dual-Cell Battery (2x)** support in Settings (auto-scaling current, charge counter, and design capacity for dual-cell fast-charging devices) with a first-launch setup notice
+- Combined **Android hardware + app-tracked battery cycles** calculation so partial charges and discharges count accurately
+- Default **Charge Level Alarm** (90%) and **Thermal Warning** enabled on first launch
+
+### Changed
+- Redesigned bottom navigation into a fixed 4-tab dock (**General**, **Usage**, **Device**, **Settings**)
+- Revamped **Real-Time Recommendations** on the General tab into a single fluidly auto-cycling and swipeable card with item counter and clean card spacing
+- Updated **Sampling Interval** options to 5 evenly spaced presets (`30S`, `1M`, `3M`, `5M`, `15M`) and **Target Charge Level** presets to `80%`, `85%`, `90%`, `95%`, `100%`
+- Improved background efficiency with debounced async sample storage and automatic service recovery when swiped from Recents
+- Enhanced the dot-matrix battery icon visibility on the General overview card and synced all 12 launcher icon color profiles with their interface accents
+- Updated **Telemetry Calculation** formulas in Settings to document Dual-Cell (2x) scaling and combined Battery Cycles tracking
+
+### Fixed
+- Fixed RAM capacity detection to report advertised hardware RAM alongside usable memory
+- Fixed launcher icon accent mismatch on the **Forest Pine** color profile
+
 ## [1.2.3] - 2026-12-20
 
 ### Added

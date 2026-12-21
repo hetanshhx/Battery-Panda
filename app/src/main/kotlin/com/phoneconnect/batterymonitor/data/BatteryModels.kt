@@ -75,8 +75,9 @@ data class AppSettings(
     val designCapacityOverrideMah: Int = 0, // 0 = AUTO, >0 = CUSTOM
     val highTempAlertEnabled: Boolean = true,
     val highTempThresholdCelsius: Float = 42f,
-    val chargeAlarmEnabled: Boolean = false,
-    val chargeAlarmPercent: Int = 80
+    val chargeAlarmEnabled: Boolean = true,
+    val chargeAlarmPercent: Int = 90,
+    val dualCellBattery: Boolean = false
 )
 
 data class BatterySnapshot(
@@ -97,6 +98,7 @@ data class BatterySnapshot(
     val powerWatts: Float? = null,
     val chargeCounterMah: Int? = null,
     val cycleCount: Int? = null,
+    val trackedCycles: Float = 0f,
     val drainRatePercentPerHour: Float? = null,
     val estimatedTimeRemaining: String? = null,
     val liveMonitoringActive: Boolean = false,

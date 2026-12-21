@@ -1,5 +1,6 @@
 package com.phoneconnect.batterymonitor.monitor
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,6 +13,8 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import com.phoneconnect.batterymonitor.MainActivity
 import com.phoneconnect.batterymonitor.R
@@ -39,9 +42,11 @@ class BatteryMonitorService : Service() {
     private var lastUpdateMillis = 0L
     private var lastNotifiedLevel = -1
     private var lastNotifiedCharging: Boolean? = null
+    private var lastNotificationKey = ""
     private var alarmFiredForCurrentCharge = false
     private var lastAlarmTargetPercent = -1
     private var thermalWarningFired = false
+    private lateinit var powerManager: PowerManager
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -65,6 +70,7 @@ class BatteryMonitorService : Service() {
         super.onCreate()
         historyStore = BatteryHistoryStore(applicationContext)
         batteryRepository = BatteryRepository(applicationContext, historyStore)
+        powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         createNotificationChannel()
     }
 
@@ -97,14 +103,38 @@ class BatteryMonitorService : Service() {
         if (monitorJob?.isActive != true) {
             monitorJob = serviceScope.launch {
                 while (isActive) {
-                    recordAndUpdateNotification(null)
                     val intervalMs = historyStore.settings.value.samplingIntervalSec.coerceAtLeast(15) * 1000L
                     delay(intervalMs)
+                    // Only poll when screen is on; when screen is off, ACTION_BATTERY_CHANGED
+                    // delivers all level/charging/temperature changes with zero polling wakeups.
+                    if (powerManager.isInteractive) {
+                        recordAndUpdateNotification(null)
+                    }
                 }
             }
         }
 
         return START_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        historyStore.flushSamplesNow()
+        if (historyStore.settings.value.monitoringEnabled) {
+            val restartIntent = Intent(applicationContext, BatteryMonitorService::class.java)
+            val pendingIntent = PendingIntent.getForegroundService(
+                applicationContext,
+                99,
+                restartIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarmManager.set(
+                AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                SystemClock.elapsedRealtime() + 1_000L,
+                pendingIntent
+            )
+        }
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
@@ -113,6 +143,7 @@ class BatteryMonitorService : Service() {
             runCatching { unregisterReceiver(batteryReceiver) }
             receiverRegistered = false
         }
+        historyStore.flushSamplesNow()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -136,9 +167,15 @@ class BatteryMonitorService : Service() {
             )
         )
         val manager = getSystemService(NotificationManager::class.java)
-        manager.notify(NOTIFICATION_ID, buildNotification(snapshot))
+        val notification = buildNotification(snapshot)
+        val key = "${snapshot.level}|${snapshot.statusLabel}|${snapshot.plugTypeLabel}|${snapshot.temperatureCelsius}"
+        if (key != lastNotificationKey) {
+            lastNotificationKey = key
+            manager.notify(NOTIFICATION_ID, notification)
+        }
         checkChargeAlarm(manager, snapshot)
         checkThermalWarning(manager, snapshot)
+        com.phoneconnect.batterymonitor.widget.BatteryWidgetUpdater.updateAll(this)
     }
 
     private fun checkThermalWarning(manager: NotificationManager, snapshot: BatterySnapshot) {

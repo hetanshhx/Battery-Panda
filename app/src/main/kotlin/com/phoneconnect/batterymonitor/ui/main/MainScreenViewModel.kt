@@ -159,7 +159,11 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun setChargeAlarmPercent(percent: Int) = historyStore.updateSettings {
-        it.copy(chargeAlarmPercent = percent.coerceIn(60, 100))
+        it.copy(chargeAlarmPercent = percent.coerceIn(80, 100))
+    }
+
+    fun setDualCellBattery(enabled: Boolean) = historyStore.updateSettings {
+        it.copy(dualCellBattery = enabled)
     }
 
     fun setMonitoringEnabled(enabled: Boolean) {

@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.BatteryAlert
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Calculate
@@ -71,6 +72,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,6 +100,7 @@ fun SettingsTab(
     onSetHighTempAlert: (Boolean) -> Unit,
     onSetChargeAlarmEnabled: (Boolean) -> Unit,
     onSetChargeAlarmPercent: (Int) -> Unit,
+    onSetDualCellBattery: (Boolean) -> Unit,
     onClearHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -291,19 +294,29 @@ fun SettingsTab(
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        listOf(30 to "30S", 60 to "1M", 300 to "5M", 900 to "15M").forEach { (sec, label) ->
+                        listOf(30 to "30S", 60 to "1M", 180 to "3M", 300 to "5M", 900 to "15M").forEach { (sec, label) ->
                             FilterChip(
                                 selected = settings.samplingIntervalSec == sec,
                                 onClick = { onSetSamplingInterval(sec) },
-                                label = { Text(label, fontFamily = FontFamily.Monospace) },
+                                label = {
+                                    Text(
+                                        text = label,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = palette.accent,
                                     selectedLabelColor = palette.onAccent
-                                )
+                                ),
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -344,19 +357,29 @@ fun SettingsTab(
                                 color = palette.textMuted
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                listOf(60, 70, 80, 90, 100).forEach { pct ->
+                                listOf(80, 85, 90, 95, 100).forEach { pct ->
                                     FilterChip(
                                         selected = settings.chargeAlarmPercent == pct,
                                         onClick = { onSetChargeAlarmPercent(pct) },
-                                        label = { Text("$pct%", fontFamily = FontFamily.Monospace) },
+                                        label = {
+                                            Text(
+                                                text = "$pct%",
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        },
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = palette.accent,
                                             selectedLabelColor = palette.onAccent
-                                        )
+                                        ),
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
@@ -508,6 +531,29 @@ fun SettingsTab(
                                 Text("APPLY", fontFamily = FontFamily.Monospace)
                             }
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    NothingSwitchRow(
+                        icon = Icons.Rounded.BatteryChargingFull,
+                        title = "Dual-Cell Battery (2x)",
+                        subtitle = "Doubles current (mA) and charge counter (mAh) for phones with 2-cell fast-charging batteries",
+                        checked = settings.dualCellBattery,
+                        onCheckedChange = onSetDualCellBattery
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = palette.elevatedCard,
+                        border = BorderStroke(1.dp, palette.hairlineBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Enable this if your Battery Health % or Remaining mAh reads about half of your phone's rated capacity (common on 65W+ dual-cell fast-charging phones).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textMuted,
+                            modifier = Modifier.padding(10.dp)
+                        )
                     }
                 }
             }
@@ -860,23 +906,27 @@ private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     MethodologyBlock(
-                        title = "1. BATTERY HEALTH %",
-                        body = "Measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, Estimated Full Capacity = (Delta mAh / Delta %) × 100, compared to your Design Capacity."
+                        title = "1. BATTERY HEALTH % & DUAL-CELL",
+                        body = "Measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, Estimated Full Capacity = (Delta mAh / Delta %) × 100, compared to your Design Capacity. When Dual-Cell (2x) is enabled, current, charge-counter, and auto-detected design capacity are doubled to reflect both cells."
                     )
                     MethodologyBlock(
                         title = "2. LIVE POWER, RATE & ETA",
                         body = "Active when Background Monitor is ON. Samples current (mA) and voltage (V). Power = |Current(A)| × Voltage(V). Charging/discharge rate and ETA update from recent samples or live current."
                     )
                     MethodologyBlock(
-                        title = "3. SCREEN-ON TIME & WAKE-UPS",
+                        title = "3. BATTERY CYCLES",
+                        body = "Combines Android's hardware cycle counter (when reported by your device) with app-tracked discharge accumulation (Total Discharged % / 100), so partial charges and discharges count accurately."
+                    )
+                    MethodologyBlock(
+                        title = "4. SCREEN-ON TIME & WAKE-UPS",
                         body = "Queries Android UsageStatsManager events over the last 7 days. Screen-On Time pairs interactive/non-interactive screen events; wake-ups count activity launches per app."
                     )
                     MethodologyBlock(
-                        title = "4. DATA & PER-APP BATTERY %",
+                        title = "5. DATA & PER-APP BATTERY %",
                         body = "Reads Wi-Fi and Mobile data via NetworkStatsManager. Per-app battery estimates weight foreground time against observed hourly mAh drain."
                     )
                     MethodologyBlock(
-                        title = "5. LOCAL LOGGING",
+                        title = "6. LOCAL LOGGING",
                         body = "BatteryMonitorService stores up to 2,500 timestamped samples locally on-device. No data ever leaves your phone."
                     )
                 }

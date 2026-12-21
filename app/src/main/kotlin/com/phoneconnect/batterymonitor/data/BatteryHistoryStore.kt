@@ -1,9 +1,13 @@
 package com.phoneconnect.batterymonitor.data
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
@@ -12,15 +16,26 @@ import kotlin.math.roundToInt
 class BatteryHistoryStore(context: Context) {
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _samples = MutableStateFlow(loadSamples())
     val samples: StateFlow<List<BatterySample>> = _samples.asStateFlow()
+
+    private var lastFlushedMillis = 0L
+    private var lastFlushedLevel = -1
+    private var lastFlushedCharging: Boolean? = null
 
     private val _settings = MutableStateFlow(loadSettings())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     private val _sessionCapacities = MutableStateFlow(loadSessionCapacities())
     val sessionCapacities: StateFlow<List<Int>> = _sessionCapacities.asStateFlow()
+
+    @Volatile
+    private var cumulativeDischargedPct: Float = loadCumulativeDischargedPct()
+
+    val trackedCycles: Float
+        get() = cumulativeDischargedPct / 100f
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val updated = transform(_settings.value)
@@ -54,12 +69,38 @@ class BatteryHistoryStore(context: Context) {
         } else {
             current
         }
-        saveSamples(trimmed)
         _samples.value = trimmed
+
+        if (last != null && sample.level < last.level) {
+            cumulativeDischargedPct += (last.level - sample.level).toFloat()
+            prefs.edit().putFloat(KEY_CUMULATIVE_DISCHARGED_PCT, cumulativeDischargedPct).apply()
+        }
+
+        // Debounce expensive JSON serialization: flush only on level/charging change or every 5 minutes.
+        val now = sample.timestampMillis
+        val shouldFlush = sample.level != lastFlushedLevel ||
+            sample.isCharging != lastFlushedCharging ||
+            (now - lastFlushedMillis >= DISK_FLUSH_INTERVAL_MS)
+        if (shouldFlush) {
+            lastFlushedMillis = now
+            lastFlushedLevel = sample.level
+            lastFlushedCharging = sample.isCharging
+            ioScope.launch { saveSamples(trimmed) }
+        }
 
         // AccuBattery-style session calculation: when a contiguous charging/discharging segment
         // spans >= 10% level change with valid chargeCounterMah, record a session capacity estimate.
         evaluateLatestSession(trimmed)
+    }
+
+    fun flushSamplesNow() {
+        val snapshot = _samples.value
+        lastFlushedMillis = System.currentTimeMillis()
+        snapshot.lastOrNull()?.let {
+            lastFlushedLevel = it.level
+            lastFlushedCharging = it.isCharging
+        }
+        saveSamples(snapshot)
     }
 
     private fun evaluateLatestSession(samples: List<BatterySample>) {
@@ -102,9 +143,27 @@ class BatteryHistoryStore(context: Context) {
         prefs.edit()
             .remove(KEY_SAMPLES)
             .remove(KEY_SESSION_CAPACITIES)
+            .remove(KEY_CUMULATIVE_DISCHARGED_PCT)
             .apply()
         _samples.value = emptyList()
         _sessionCapacities.value = emptyList()
+        cumulativeDischargedPct = 0f
+    }
+
+    private fun loadCumulativeDischargedPct(): Float {
+        if (prefs.contains(KEY_CUMULATIVE_DISCHARGED_PCT)) {
+            return prefs.getFloat(KEY_CUMULATIVE_DISCHARGED_PCT, 0f).coerceAtLeast(0f)
+        }
+        val existing = _samples.value
+        var sum = 0f
+        for (i in 1 until existing.size) {
+            val diff = existing[i - 1].level - existing[i].level
+            if (diff > 0) sum += diff.toFloat()
+        }
+        if (sum > 0f) {
+            prefs.edit().putFloat(KEY_CUMULATIVE_DISCHARGED_PCT, sum).apply()
+        }
+        return sum
     }
 
     private fun loadSettings(): AppSettings {
@@ -137,8 +196,9 @@ class BatteryHistoryStore(context: Context) {
             designCapacityOverrideMah = prefs.getInt(KEY_DESIGN_CAPACITY_OVERRIDE, 0),
             highTempAlertEnabled = prefs.getBoolean(KEY_HIGH_TEMP_ALERT, true),
             highTempThresholdCelsius = prefs.getFloat(KEY_HIGH_TEMP_THRESHOLD, 42f),
-            chargeAlarmEnabled = prefs.getBoolean(KEY_CHARGE_ALARM_ENABLED, false),
-            chargeAlarmPercent = prefs.getInt(KEY_CHARGE_ALARM_PERCENT, 80)
+            chargeAlarmEnabled = prefs.getBoolean(KEY_CHARGE_ALARM_ENABLED, true),
+            chargeAlarmPercent = prefs.getInt(KEY_CHARGE_ALARM_PERCENT, 90).coerceIn(80, 100),
+            dualCellBattery = prefs.getBoolean(KEY_DUAL_CELL_BATTERY, false)
         )
     }
 
@@ -156,6 +216,7 @@ class BatteryHistoryStore(context: Context) {
             .putFloat(KEY_HIGH_TEMP_THRESHOLD, s.highTempThresholdCelsius)
             .putBoolean(KEY_CHARGE_ALARM_ENABLED, s.chargeAlarmEnabled)
             .putInt(KEY_CHARGE_ALARM_PERCENT, s.chargeAlarmPercent)
+            .putBoolean(KEY_DUAL_CELL_BATTERY, s.dualCellBattery)
             .apply()
     }
 
@@ -313,6 +374,7 @@ class BatteryHistoryStore(context: Context) {
         private const val PREFS_NAME = "battery_panda_prefs"
         private const val KEY_SAMPLES = "battery_samples"
         private const val KEY_SESSION_CAPACITIES = "session_capacities"
+        private const val KEY_CUMULATIVE_DISCHARGED_PCT = "cumulative_discharged_pct"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_COLOR_PROFILE = "nothing_color_profile"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
@@ -325,7 +387,9 @@ class BatteryHistoryStore(context: Context) {
         private const val KEY_HIGH_TEMP_THRESHOLD = "high_temp_threshold"
         private const val KEY_CHARGE_ALARM_ENABLED = "charge_alarm_enabled"
         private const val KEY_CHARGE_ALARM_PERCENT = "charge_alarm_percent"
+        private const val KEY_DUAL_CELL_BATTERY = "dual_cell_battery"
         private const val KEY_DAILY_USAGE_CACHE = "daily_usage_cache_7d"
         private const val MAX_SAMPLES = 2500
+        private const val DISK_FLUSH_INTERVAL_MS = 300_000L
     }
 }

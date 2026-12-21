@@ -51,7 +51,7 @@ class BatteryRepository(
 
         val ticker = launch {
             while (isActive) {
-                delay(5_000L)
+                delay(10_000L)
                 val sticky = appContext.registerReceiver(null, filter)
                 trySend(readSnapshot(sticky, monitoringEnabled = true))
             }
@@ -118,9 +118,12 @@ class BatteryRepository(
         val technology = batteryIntent?.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY)
             ?.takeIf { it.isNotBlank() } ?: "Li-ion"
 
+        val isDualCell = historyStore.settings.value.dualCellBattery
+        val dualCellMultiplier = if (isDualCell) 2 else 1
         val chargeCounterRaw = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
         val chargeCounterMah = if (chargeCounterRaw != Int.MIN_VALUE && chargeCounterRaw > 0) {
-            if (chargeCounterRaw > 50_000) chargeCounterRaw / 1000 else chargeCounterRaw
+            val baseMah = if (chargeCounterRaw > 50_000) chargeCounterRaw / 1000 else chargeCounterRaw
+            baseMah * dualCellMultiplier
         } else {
             null
         }
@@ -133,7 +136,11 @@ class BatteryRepository(
         }
 
         val overrideMah = historyStore.settings.value.designCapacityOverrideMah
-        val designMah = if (overrideMah > 500) overrideMah else detectedDesignCapacityMah
+        val designMah = when {
+            overrideMah > 500 -> overrideMah
+            isDualCell && detectedDesignCapacityMah < 3200 -> detectedDesignCapacityMah * 2
+            else -> detectedDesignCapacityMah
+        }
 
         // AccuBattery-style: only report health % once >= 1 full >=10% session has been logged
         val estimatedFullMah = historyStore.estimateAccuBatteryCapacityMah()
@@ -149,7 +156,8 @@ class BatteryRepository(
         if (monitoringEnabled) {
             val currentRaw = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
             val parsedMa = if (currentRaw != Int.MIN_VALUE) {
-                if (abs(currentRaw) > 10_000) currentRaw / 1000 else currentRaw
+                val baseMa = if (abs(currentRaw) > 10_000) currentRaw / 1000 else currentRaw
+                baseMa * dualCellMultiplier
             } else {
                 0
             }
@@ -195,6 +203,7 @@ class BatteryRepository(
             powerWatts = livePowerWatts,
             chargeCounterMah = chargeCounterMah,
             cycleCount = cycleCount,
+            trackedCycles = historyStore.trackedCycles,
             drainRatePercentPerHour = drainRate,
             estimatedTimeRemaining = eta,
             liveMonitoringActive = monitoringEnabled,
