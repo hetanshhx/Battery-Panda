@@ -41,14 +41,25 @@ android {
   }
 
   buildTypes {
+    debug {
+      buildConfigField("boolean", "DEV_DIAGNOSTICS", "false")
+    }
     release {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      buildConfigField("boolean", "DEV_DIAGNOSTICS", "false")
       val releaseSigning = signingConfigs.getByName("release")
       if (releaseSigning.storeFile != null) {
         signingConfig = releaseSigning
       }
+    }
+    create("dev") {
+      initWith(getByName("debug"))
+      applicationIdSuffix = ".dev"
+      versionNameSuffix = "-dev"
+      buildConfigField("boolean", "DEV_DIAGNOSTICS", "true")
+      matchingFallbacks += listOf("debug")
     }
   }
   compileOptions {
@@ -58,7 +69,7 @@ android {
   buildFeatures {
     compose = true
     aidl = false
-    buildConfig = false
+    buildConfig = true
     shaders = false
   }
 

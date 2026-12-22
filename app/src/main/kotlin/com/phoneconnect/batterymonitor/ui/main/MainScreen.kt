@@ -2,6 +2,7 @@ package com.phoneconnect.batterymonitor.ui.main
 
 import android.Manifest
 import android.app.ActivityManager
+import android.app.usage.StorageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +15,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.os.StatFs
+import android.os.storage.StorageManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -108,7 +110,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -1086,6 +1090,7 @@ private fun StatsDetailDialog(
     val summary: String
     val rows: List<Pair<String, String>>
     val recommendations: List<String>
+    var accuracyNote: String? = null
 
     when (section) {
         StatsDetailSection.OVERVIEW -> {
@@ -1111,6 +1116,7 @@ private fun StatsDetailDialog(
         StatsDetailSection.HEALTH -> {
             title = "BATTERY HEALTH & CAPACITY"
             summary = "Compares your battery's measured usable capacity against its original factory design capacity."
+            accuracyNote = "Battery Health % is estimated from your logged 10%+ charge or discharge sessions. Early readings may fluctuate until 3–5 sessions are recorded; enable Dual-Cell (2x) in Settings if health reads ~50% on fast-charging phones."
             rows = listOf(
                 "CONDITION" to snapshot.healthLabel,
                 "HEALTH SCORE" to (snapshot.healthPercent?.let { "$it%" } ?: "Calculating..."),
@@ -1134,6 +1140,7 @@ private fun StatsDetailDialog(
         }
         StatsDetailSection.LIVE_DRAW -> {
             title = "CHARGING & DISCHARGING"
+            accuracyNote = "Rate and ETA are estimated from recent logged samples and live current; brief power spikes or screen-on/off transitions can cause short-term fluctuations."
             summary = if (snapshot.isCharging) {
                 "Shows real-time electrical power flowing into your battery from the ${snapshot.plugTypeLabel} source."
             } else {
@@ -1168,6 +1175,7 @@ private fun StatsDetailDialog(
         StatsDetailSection.TEMPERATURE -> {
             title = "TEMPERATURE & CHEMISTRY"
             summary = "Lithium-ion batteries perform best between 15°C and 35°C (59°F – 95°F)."
+            accuracyNote = "Battery temperature is read from your device's internal thermistor sensor. Readings can run slightly warmer during fast charging or heavy CPU/GPU load and may lag ambient air temperature by a few minutes."
             rows = listOf(
                 "CURRENT TEMPERATURE" to tempText,
                 "SAFE RANGE" to "15°C – 35°C (59°F – 95°F)",
@@ -1182,6 +1190,7 @@ private fun StatsDetailDialog(
         StatsDetailSection.CYCLES_CAPACITY -> {
             title = "BATTERY CHARGE & DISCHARGE CYCLES"
             summary = "Combines Android's hardware cycle counter (when available) with cycles tracked from Battery Panda's logs."
+            accuracyNote = "App-tracked cycles are calculated from discharge % recorded while Background Monitor is active. Only logged discharge segments are counted."
             val hwCycles = snapshot.cycleCount?.takeIf { it > 0 } ?: 0
             val combinedCycles = hwCycles.toFloat() + snapshot.trackedCycles
             rows = listOf(
@@ -1217,12 +1226,13 @@ private fun StatsDetailDialog(
         }
     }
 
+    val scrollState = rememberScrollState()
     Dialog(onDismissRequest = onDismiss) {
         NothingCard {
             Column(
                 modifier = Modifier
                     .padding(20.dp)
-                    .heightIn(max = 560.dp)
+                    .heightIn(max = 640.dp)
             ) {
                 Text(
                     text = title,
@@ -1241,7 +1251,32 @@ private fun StatsDetailDialog(
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
+                        .drawWithContent {
+                            drawContent()
+                            if (scrollState.maxValue > 0) {
+                                val viewportH = size.height
+                                val totalH = viewportH + scrollState.maxValue.toFloat()
+                                val thumbH = (viewportH * (viewportH / totalH)).coerceIn(28.dp.toPx(), viewportH * 0.65f)
+                                val fraction = scrollState.value.toFloat() / scrollState.maxValue.toFloat()
+                                val thumbY = fraction * (viewportH - thumbH)
+                                val pillW = 3.dp.toPx()
+                                val x = size.width - pillW
+                                drawRoundRect(
+                                    color = palette.dotInactive.copy(alpha = 0.5f),
+                                    topLeft = Offset(x, 0f),
+                                    size = Size(pillW, viewportH),
+                                    cornerRadius = CornerRadius(pillW / 2f)
+                                )
+                                drawRoundRect(
+                                    color = palette.accent,
+                                    topLeft = Offset(x, thumbY),
+                                    size = Size(pillW, thumbH),
+                                    cornerRadius = CornerRadius(pillW / 2f)
+                                )
+                            }
+                        }
+                        .padding(end = if (scrollState.maxValue > 0) 10.dp else 0.dp)
+                        .verticalScroll(scrollState),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
@@ -1279,6 +1314,31 @@ private fun StatsDetailDialog(
                                 color = palette.textPrimary,
                                 modifier = Modifier.padding(10.dp)
                             )
+                        }
+                    }
+
+                    accuracyNote?.let { note ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = palette.elevatedCard,
+                            border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = "ACCURACY NOTE",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.accent
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = note,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textMuted
+                                )
+                            }
                         }
                     }
                 }
@@ -1595,14 +1655,14 @@ private fun NothingMetricTile(
     accentHighlight: Boolean = false,
     dimmed: Boolean = false,
     valueMaxLines: Int = 1,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val palette = LocalNothingPalette.current
     NothingCard(
         modifier = modifier
             .heightIn(min = 122.dp)
-            .clickable(onClick = onClick)
+            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -1813,7 +1873,11 @@ private fun BatteryUsageTab(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "DAILY OVERVIEW (${summary.dayLabel.uppercase()})",
+                                text = if (monitoringActive) {
+                                    "BATTERY USAGE (${summary.dayLabel.uppercase()})"
+                                } else {
+                                    "SCREEN-ON (${summary.dayLabel.uppercase()})"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
                                 letterSpacing = 0.6.sp,
@@ -1840,9 +1904,11 @@ private fun BatteryUsageTab(
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = if (monitoringActive) Arrangement.SpaceBetween else Arrangement.spacedBy(32.dp)
                     ) {
-                        UsageSummaryStat("SCREEN-ON", formatDuration(summary.totalScreenOnTimeMs))
+                        if (monitoringActive) {
+                            UsageSummaryStat("SCREEN-ON", formatDuration(summary.totalScreenOnTimeMs))
+                        }
                         UsageSummaryStat("WAKE-UPS", "${summary.totalWakeups}")
                         UsageSummaryStat("DATA USED", formatBytes(summary.totalNetworkBytes))
                     }
@@ -2548,7 +2614,8 @@ private fun DeviceSpecsTab(
 
     val hardware = remember(context, snapshot.designCapacityMah, snapshot.technology) {
         val brand = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
-        val friendlyModel = friendlyModelName(brand, Build.MODEL)
+        val friendlyModel = com.phoneconnect.batterymonitor.data.DeviceCatalog.lookupModelName(context, brand, Build.MODEL)
+        val dualCellHint = com.phoneconnect.batterymonitor.data.DeviceCatalog.lookupDualCellHint(Build.MODEL, friendlyModel)
         val deviceNickname = runCatching {
             Settings.Global.getString(context.contentResolver, "device_name")
         }.getOrNull()?.takeIf { it.isNotBlank() }
@@ -2597,18 +2664,20 @@ private fun DeviceSpecsTab(
             "${w}×${h}" to "${refreshHz} Hz"
         }.getOrDefault("Unavailable" to "")
 
-        val storageTriple = runCatching {
+        val storageInfo = runCatching {
             val stat = StatFs(Environment.getDataDirectory().path)
-            val totalGb = stat.totalBytes / (1024.0 * 1024.0 * 1024.0)
+            val usableGb = stat.totalBytes / (1024.0 * 1024.0 * 1024.0)
             val freeGb = stat.availableBytes / (1024.0 * 1024.0 * 1024.0)
-            val usedGb = (totalGb - freeGb).coerceAtLeast(0.0)
-            val fraction = (usedGb / totalGb.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
-            Triple(
-                String.format(Locale.US, "%.0f / %.0f GB used", usedGb, totalGb),
+            val usedGb = (usableGb - freeGb).coerceAtLeast(0.0)
+            val fraction = (usedGb / usableGb.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
+            val advertised = readAdvertisedStorageLabel(context, stat.totalBytes)
+            listOf(
+                "$advertised (${String.format(Locale.US, "%.0f GB usable", usableGb)})",
+                String.format(Locale.US, "%.0f / %.0f GB", usedGb, usableGb),
                 String.format(Locale.US, "%.0f GB free", freeGb),
-                fraction
+                fraction.toString()
             )
-        }.getOrDefault(Triple("Unavailable", "", 0f))
+        }.getOrDefault(listOf("Unavailable", "Unavailable", "", "0"))
 
         val securityPatch = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Build.VERSION.SECURITY_PATCH.isNotBlank()) {
             Build.VERSION.SECURITY_PATCH
@@ -2622,8 +2691,9 @@ private fun DeviceSpecsTab(
             val modelCode = Build.MODEL
             val osLabel = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
             val patch = securityPatch
-            val soc = friendlySocName(rawSoc)
+            val soc = com.phoneconnect.batterymonitor.data.DeviceCatalog.lookupSocName(context, rawSoc)
             val cpuSub = "$cores Cores • $arch"
+            val dualCellHintText = dualCellHint?.note
             val gpu = gpuName
             val ramSpec = ramInfo[0]
             val ramUsed = ramInfo[1]
@@ -2631,9 +2701,10 @@ private fun DeviceSpecsTab(
             val ramFraction = ramInfo[3].toFloatOrNull() ?: 0f
             val display = displayPair.first
             val displaySub = displayPair.second
-            val storageUsed = storageTriple.first
-            val storageFree = storageTriple.second
-            val storageFraction = storageTriple.third
+            val storageSpec = storageInfo[0]
+            val storageUsed = storageInfo[1]
+            val storageFree = storageInfo[2]
+            val storageFraction = storageInfo[3].toFloatOrNull() ?: 0f
         }
     }
 
@@ -2708,7 +2779,6 @@ private fun DeviceSpecsTab(
                         value = hardware.soc.removePrefix("Qualcomm ").removePrefix("Samsung "),
                         detail = hardware.cpuSub,
                         valueMaxLines = 2,
-                        onClick = {},
                         modifier = Modifier.weight(1f)
                     )
                     NothingMetricTile(
@@ -2717,7 +2787,6 @@ private fun DeviceSpecsTab(
                         value = hardware.gpu,
                         detail = "OpenGL ES",
                         valueMaxLines = 2,
-                        onClick = {},
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -2731,7 +2800,6 @@ private fun DeviceSpecsTab(
                         value = hardware.display,
                         detail = hardware.displaySub,
                         valueMaxLines = 2,
-                        onClick = {},
                         modifier = Modifier.weight(1f)
                     )
                     NothingMetricTile(
@@ -2740,7 +2808,6 @@ private fun DeviceSpecsTab(
                         value = "${snapshot.designCapacityMah} mAh",
                         detail = if (settings.dualCellBattery) "${snapshot.technology} • Dual-Cell" else snapshot.technology,
                         valueMaxLines = 2,
-                        onClick = {},
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -2784,7 +2851,8 @@ private fun DeviceSpecsTab(
                             .height(6.dp)
                             .clip(RoundedCornerShape(50))
                     )
-                    DetailRow("USAGE", hardware.storageUsed)
+                    DetailRow("CAPACITY", hardware.storageSpec)
+                    DetailRow("USED", hardware.storageUsed)
                     HorizontalDivider(
                         color = palette.hairlineBorder,
                         modifier = Modifier.padding(vertical = 4.dp)
@@ -2821,6 +2889,33 @@ private fun DeviceSpecsTab(
                 }
             }
         }
+
+        item {
+            NothingCard {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "ACCURACY NOTE",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.accent
+                    )
+                    Text(
+                        text = buildString {
+                            append("In order to maintain Battery Panda's 100% offline policy with zero internet permissions, hardware specs are read live from Android system APIs and device/chip codes are translated using a bundled offline catalog. Newly released devices not yet in the offline catalog fall back to their raw system model or chip code.")
+                            if (hardware.dualCellHintText != null && !settings.dualCellBattery) {
+                                append("\n\nTip: ${hardware.dualCellHintText} Enable Dual-Cell (2x) in Settings if battery capacity reads ~50%.")
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textMuted
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -2831,10 +2926,32 @@ private fun readAdvertisedRamGb(context: Context): String {
         am.getMemoryInfo(memInfo)
         val rawGb = memInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
         // Kernel MemTotal excludes hardware-reserved memory, so pick the smallest tier >= usable RAM.
-        val advertisedGb = listOf(2, 3, 4, 6, 8, 12, 16, 24, 32).firstOrNull {
+        val advertisedGb = listOf(2, 3, 4, 6, 8, 12, 16, 18, 24, 32).firstOrNull {
             it >= rawGb
         } ?: rawGb.toInt().coerceAtLeast(1)
         "$advertisedGb GB"
+    }.getOrDefault("Unavailable")
+}
+
+private fun readAdvertisedStorageLabel(context: Context, fallbackDataTotalBytes: Long): String {
+    return runCatching {
+        val rawTotalBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching {
+                val ssm = context.getSystemService(Context.STORAGE_STATS_SERVICE) as StorageStatsManager
+                ssm.getTotalBytes(StorageManager.UUID_DEFAULT)
+            }.getOrDefault(fallbackDataTotalBytes)
+        } else {
+            fallbackDataTotalBytes
+        }.coerceAtLeast(fallbackDataTotalBytes)
+        val binaryGiB = rawTotalBytes / (1024.0 * 1024.0 * 1024.0)
+        val tierGb = listOf(16, 32, 64, 128, 256, 512, 1024, 2048).firstOrNull {
+            it >= binaryGiB * 0.96
+        } ?: binaryGiB.toInt().coerceAtLeast(16)
+        when (tierGb) {
+            1024 -> "1 TB"
+            2048 -> "2 TB"
+            else -> "$tierGb GB"
+        }
     }.getOrDefault("Unavailable")
 }
 
@@ -2850,7 +2967,7 @@ private fun readDisplaySummary(context: Context): String {
         }
         @Suppress("DEPRECATION")
         val refreshHz = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            context.display?.refreshRate?.toInt() ?: 60
+            context.display.refreshRate.toInt()
         } else {
             wm.defaultDisplay?.refreshRate?.toInt() ?: 60
         }
@@ -2915,19 +3032,32 @@ private fun friendlySocName(rawSoc: String): String {
     return when {
         code.contains("SM8750") -> "Qualcomm Snapdragon 8 Elite"
         code.contains("SM8650") -> "Qualcomm Snapdragon 8 Gen 3"
+        code.contains("SM8635") -> "Qualcomm Snapdragon 8s Gen 3"
         code.contains("SM8550") -> "Qualcomm Snapdragon 8 Gen 2"
         code.contains("SM8475") -> "Qualcomm Snapdragon 8+ Gen 1"
         code.contains("SM8450") -> "Qualcomm Snapdragon 8 Gen 1"
         code.contains("SM8350") -> "Qualcomm Snapdragon 888"
         code.contains("SM8250") -> "Qualcomm Snapdragon 865"
         code.contains("SM7675") -> "Qualcomm Snapdragon 7+ Gen 3"
+        code.contains("SM7635") -> "Qualcomm Snapdragon 7s Gen 3"
         code.contains("SM7550") -> "Qualcomm Snapdragon 7 Gen 3"
         code.contains("SM7475") -> "Qualcomm Snapdragon 7+ Gen 2"
+        code.contains("SM6450") -> "Qualcomm Snapdragon 6 Gen 1"
+        code.contains("MT6991") -> "MediaTek Dimensity 9400"
+        code.contains("MT6989") -> "MediaTek Dimensity 9300"
+        code.contains("MT6985") -> "MediaTek Dimensity 9200"
+        code.contains("MT6897") -> "MediaTek Dimensity 8300"
+        code.contains("MT6895") -> "MediaTek Dimensity 8100"
+        code.contains("MT6877") -> "MediaTek Dimensity 1080"
         code.contains("S5E9945") -> "Samsung Exynos 2400"
         code.contains("S5E9935") -> "Samsung Exynos 2300"
         code.contains("S5E9925") -> "Samsung Exynos 2200"
         code.contains("S5E8845") -> "Samsung Exynos 1480"
         code.contains("S5E8835") -> "Samsung Exynos 1380"
+        code.contains("GS101") -> "Google Tensor"
+        code.contains("GS201") -> "Google Tensor G2"
+        code.contains("ZUMA PRO") -> "Google Tensor G4"
+        code.contains("ZUMA") -> "Google Tensor G3"
         else -> rawSoc
     }
 }

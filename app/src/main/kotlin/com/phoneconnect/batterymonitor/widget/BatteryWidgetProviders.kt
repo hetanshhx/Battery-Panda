@@ -12,8 +12,11 @@ import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import android.graphics.Path
+import android.os.SystemClock
 import android.widget.RemoteViews
+import com.phoneconnect.batterymonitor.BuildConfig
 import com.phoneconnect.batterymonitor.MainActivity
+import com.phoneconnect.batterymonitor.diag.DevDiagnostics
 import com.phoneconnect.batterymonitor.R
 import com.phoneconnect.batterymonitor.data.BatteryHistoryStore
 import com.phoneconnect.batterymonitor.data.BatteryRepository
@@ -69,6 +72,7 @@ data class WidgetPrefs(
 object BatteryWidgetUpdater {
 
     fun updateAll(context: Context) {
+        val t0 = SystemClock.elapsedRealtime()
         val mgr = AppWidgetManager.getInstance(context)
         val compactIds = mgr.getAppWidgetIds(ComponentName(context, BatteryCompactWidgetProvider::class.java))
         if (compactIds.isNotEmpty()) updateCompact(context, mgr, compactIds)
@@ -78,6 +82,15 @@ object BatteryWidgetUpdater {
 
         val usageIds = mgr.getAppWidgetIds(ComponentName(context, BatteryUsageWidgetProvider::class.java))
         if (usageIds.isNotEmpty()) updateUsage(context, mgr, usageIds)
+        val totalWidgets = compactIds.size + overviewIds.size + usageIds.size
+        if (BuildConfig.DEV_DIAGNOSTICS && totalWidgets > 0) {
+            DevDiagnostics.logEvent(
+                context,
+                "WIDGET_UPDATE",
+                durationMs = SystemClock.elapsedRealtime() - t0,
+                details = mapOf("count" to totalWidgets)
+            )
+        }
     }
 
     private fun resolveColors(context: Context, widgetId: Int, store: BatteryHistoryStore): Triple<Boolean, Int, Int> {
@@ -127,7 +140,7 @@ object BatteryWidgetUpdater {
     }
 
     fun updateCompact(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val store = BatteryHistoryStore(context)
+        val store = BatteryHistoryStore.getInstance(context)
         val repo = BatteryRepository(context, store)
         val snapshot = repo.readSnapshot()
         val tempUnit = store.settings.value.temperatureUnit
@@ -162,7 +175,7 @@ object BatteryWidgetUpdater {
     }
 
     fun updateOverview(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val store = BatteryHistoryStore(context)
+        val store = BatteryHistoryStore.getInstance(context)
         val repo = BatteryRepository(context, store)
         val snapshot = repo.readSnapshot()
         val tempUnit = store.settings.value.temperatureUnit
@@ -211,7 +224,7 @@ object BatteryWidgetUpdater {
     }
 
     fun updateUsage(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val store = BatteryHistoryStore(context)
+        val store = BatteryHistoryStore.getInstance(context)
         val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val today = store.loadDailyUsageCacheMap()[todayKey]
         val startOfDayMs = Calendar.getInstance().apply {

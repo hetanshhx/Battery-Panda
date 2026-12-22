@@ -11,6 +11,9 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
+import com.phoneconnect.batterymonitor.BuildConfig
+import com.phoneconnect.batterymonitor.diag.DevDiagnostics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -47,6 +50,7 @@ class AppUsageRepository(private val context: Context) {
     ): List<AppUsageSummary> = withContext(Dispatchers.IO) {
         if (!hasUsageAccessPermission()) return@withContext emptyList()
 
+        val t0 = SystemClock.elapsedRealtime()
         val pm = appContext.packageManager
         val cachedByDate = historyStore.loadDailyUsageCacheMap()
         val dateKeyFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -103,6 +107,21 @@ class AppUsageRepository(private val context: Context) {
 
         val allowedKeys = days.map { it.dateKey }.toSet()
         historyStore.saveDailyUsageCache(days, allowedKeys)
+        if (BuildConfig.DEV_DIAGNOSTICS) {
+            val today = days.firstOrNull()
+            DevDiagnostics.logEvent(
+                appContext,
+                "USAGE_QUERY",
+                durationMs = SystemClock.elapsedRealtime() - t0,
+                details = mapOf(
+                    "days" to days.size,
+                    "todayApps" to (today?.apps?.size ?: 0),
+                    "todaySotMin" to ((today?.totalScreenOnTimeMs ?: 0L) / 60_000L),
+                    "todayEstPct" to String.format(Locale.US, "%.1f", today?.totalEstimatedDrainPercent ?: 0f),
+                    "hourlyDrainMah" to estimatedHourlyDrainMah.toInt()
+                )
+            )
+        }
         days
     }
 
@@ -137,10 +156,13 @@ class AppUsageRepository(private val context: Context) {
         val usageStatsManager = appContext.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
 
         val stats = usageStatsManager.queryAndAggregateUsageStats(startTime, endTime)
-        val (screenOnMs, wakeupsByPkg) = querySystemEvents(usageStatsManager, startTime, endTime)
+        val eventsResult = querySystemEvents(usageStatsManager, startTime, endTime)
+        val screenOnMs = eventsResult.screenOnMs
+        val wakeupsByPkg = eventsResult.wakeupsByPkg
         val networkByUid = queryNetworkByUid(startTime, endTime)
 
-        if (stats.isNullOrEmpty()) {
+        val mergedPackages = (stats?.keys.orEmpty() + eventsResult.foregroundMsByPkg.keys).distinct()
+        if (mergedPackages.isEmpty()) {
             return AppUsageSummary(
                 dateKey = dateKey,
                 dayLabel = dayLabel,
@@ -150,51 +172,56 @@ class AppUsageRepository(private val context: Context) {
         }
 
         val pm = appContext.packageManager
-        val filtered = stats.values
-            .filter { it.totalTimeInForeground >= 15_000L }
-            .sortedByDescending { it.totalTimeInForeground }
+        val resolvedEntries = mergedPackages.mapNotNull { pkg ->
+            val stat = stats?.get(pkg)
+            // Prefer exact event-based foreground duration so bucket boundaries don't skew Today's usage.
+            val fgMs = eventsResult.foregroundMsByPkg[pkg] ?: stat?.totalTimeInForeground ?: 0L
+            if (fgMs < 15_000L) return@mapNotNull null
+            Triple(pkg, fgMs, stat)
+        }
+            .sortedByDescending { it.second }
             .take(30)
 
-        val totalForegroundMs = filtered.sumOf { it.totalTimeInForeground }.coerceAtLeast(1L)
+        val totalForegroundMs = resolvedEntries.sumOf { it.second }.coerceAtLeast(1L)
 
-        val apps = filtered.mapNotNull { stat ->
+        val apps = resolvedEntries.mapNotNull { (pkg, fgMs, stat) ->
             val appInfo = runCatching {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    pm.getApplicationInfo(stat.packageName, PackageManager.ApplicationInfoFlags.of(0))
+                    pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
                 } else {
                     @Suppress("DEPRECATION")
-                    pm.getApplicationInfo(stat.packageName, 0)
+                    pm.getApplicationInfo(pkg, 0)
                 }
             }.getOrNull()
 
             val isSystemOnly = appInfo != null &&
                 (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0 &&
-                pm.getLaunchIntentForPackage(stat.packageName) == null
+                pm.getLaunchIntentForPackage(pkg) == null
             if (isSystemOnly) return@mapNotNull null
 
             val appName = appInfo?.let { pm.getApplicationLabel(it).toString() }
-                ?: stat.packageName.substringAfterLast('.')
-            val icon = runCatching { pm.getApplicationIcon(stat.packageName) }.getOrNull()
+                ?: pkg.substringAfterLast('.')
+            val icon = runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
 
             val uid = appInfo?.uid ?: -1
             val (rxBytes, txBytes) = networkByUid[uid] ?: (0L to 0L)
-            val wakeups = wakeupsByPkg[stat.packageName] ?: 0
+            val wakeups = wakeupsByPkg[pkg] ?: 0
             val bgServiceMs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                stat.totalTimeForegroundServiceUsed
+                stat?.totalTimeForegroundServiceUsed ?: 0L
             } else {
                 0L
             }
 
-            val hoursUsed = stat.totalTimeInForeground / 3_600_000f
+            val hoursUsed = fgMs / 3_600_000f
             val estMah = hoursUsed * estimatedHourlyDrainMah
             val estPercent = (estMah / estimatedBatteryCapacityMah) * 100f
-            val sharePercent = (stat.totalTimeInForeground.toFloat() / totalForegroundMs) * 100f
+            val sharePercent = (fgMs.toFloat() / totalForegroundMs) * 100f
 
             AppUsageItem(
-                packageName = stat.packageName,
+                packageName = pkg,
                 appName = appName,
                 icon = icon,
-                foregroundTimeMs = stat.totalTimeInForeground,
+                foregroundTimeMs = fgMs,
                 backgroundServiceTimeMs = bgServiceMs,
                 wakeupCount = wakeups,
                 networkRxBytes = rxBytes,
@@ -202,7 +229,7 @@ class AppUsageRepository(private val context: Context) {
                 usageSharePercent = sharePercent,
                 estimatedDrainMah = estMah,
                 estimatedDrainPercent = estPercent,
-                lastTimeUsedMs = stat.lastTimeUsed
+                lastTimeUsedMs = eventsResult.lastUsedByPkg[pkg] ?: stat?.lastTimeUsed ?: 0L
             )
         }
 
@@ -220,21 +247,40 @@ class AppUsageRepository(private val context: Context) {
         )
     }
 
+    private data class DayEventsResult(
+        val screenOnMs: Long,
+        val wakeupsByPkg: Map<String, Int>,
+        val foregroundMsByPkg: Map<String, Long>,
+        val lastUsedByPkg: Map<String, Long>
+    )
+
     private fun querySystemEvents(
         usageStatsManager: UsageStatsManager,
         startTime: Long,
         endTime: Long
-    ): Pair<Long, Map<String, Int>> {
+    ): DayEventsResult {
         val wakeups = mutableMapOf<String, Int>()
+        val foregroundMs = mutableMapOf<String, Long>()
+        val activeStartByPkg = mutableMapOf<String, Long>()
+        val lastUsedByPkg = mutableMapOf<String, Long>()
         var screenOnTotalMs = 0L
         var lastScreenOnStart: Long? = null
 
         val events = runCatching { usageStatsManager.queryEvents(startTime, endTime) }.getOrNull()
-            ?: return 0L to emptyMap()
+            ?: return DayEventsResult(0L, emptyMap(), emptyMap(), emptyMap())
+
+        fun closePackageSession(pkg: String, closeAt: Long) {
+            val startedAt = activeStartByPkg.remove(pkg) ?: return
+            if (closeAt > startedAt) {
+                foregroundMs[pkg] = (foregroundMs[pkg] ?: 0L) + (closeAt - startedAt)
+            }
+            lastUsedByPkg[pkg] = maxOf(lastUsedByPkg[pkg] ?: 0L, closeAt)
+        }
 
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
+            val pkg = event.packageName
             when (event.eventType) {
                 UsageEvents.Event.SCREEN_INTERACTIVE -> {
                     if (lastScreenOnStart == null) {
@@ -247,23 +293,39 @@ class AppUsageRepository(private val context: Context) {
                         screenOnTotalMs += (event.timeStamp - start)
                     }
                     lastScreenOnStart = null
+                    // Close any active foreground app when the screen turns off.
+                    activeStartByPkg.keys.toList().forEach { activePkg ->
+                        closePackageSession(activePkg, event.timeStamp)
+                    }
                 }
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    val pkg = event.packageName
                     if (!pkg.isNullOrBlank()) {
                         wakeups[pkg] = (wakeups[pkg] ?: 0) + 1
+                        if (!activeStartByPkg.containsKey(pkg)) {
+                            activeStartByPkg[pkg] = event.timeStamp
+                        }
+                        lastUsedByPkg[pkg] = maxOf(lastUsedByPkg[pkg] ?: 0L, event.timeStamp)
+                    }
+                }
+                UsageEvents.Event.ACTIVITY_PAUSED,
+                UsageEvents.Event.ACTIVITY_STOPPED -> {
+                    if (!pkg.isNullOrBlank()) {
+                        closePackageSession(pkg, event.timeStamp)
                     }
                 }
             }
         }
-        // If screen is currently on, add elapsed time until endTime
+        // If screen or an app is currently active, add elapsed time until endTime.
         lastScreenOnStart?.let { start ->
             if (endTime > start) {
                 screenOnTotalMs += (endTime - start)
             }
         }
+        activeStartByPkg.keys.toList().forEach { activePkg ->
+            closePackageSession(activePkg, endTime)
+        }
 
-        return screenOnTotalMs to wakeups
+        return DayEventsResult(screenOnTotalMs, wakeups, foregroundMs, lastUsedByPkg)
     }
 
     private fun queryNetworkByUid(startTime: Long, endTime: Long): Map<Int, Pair<Long, Long>> {

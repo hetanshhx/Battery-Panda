@@ -70,7 +70,7 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
 
-        val store = BatteryHistoryStore(this)
+        val store = BatteryHistoryStore.getInstance(this)
         val appSettings = store.settings.value
         val existing = WidgetPrefs.load(this, appWidgetId)
 

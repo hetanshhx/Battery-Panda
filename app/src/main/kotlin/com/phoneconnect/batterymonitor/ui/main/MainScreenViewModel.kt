@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.phoneconnect.batterymonitor.BuildConfig
 import com.phoneconnect.batterymonitor.data.AppSettings
 import com.phoneconnect.batterymonitor.data.AppUsageRepository
 import com.phoneconnect.batterymonitor.data.AppUsageSummary
@@ -14,6 +15,7 @@ import com.phoneconnect.batterymonitor.data.BatterySnapshot
 import com.phoneconnect.batterymonitor.data.NothingColorProfile
 import com.phoneconnect.batterymonitor.data.TemperatureUnit
 import com.phoneconnect.batterymonitor.data.ThemeMode
+import com.phoneconnect.batterymonitor.diag.DevDiagnostics
 import com.phoneconnect.batterymonitor.monitor.BatteryMonitorService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,7 +37,7 @@ data class BatteryUiState(
 
 class MainScreenViewModel(application: Application) : AndroidViewModel(application) {
 
-    val historyStore = BatteryHistoryStore(application)
+    val historyStore = BatteryHistoryStore.getInstance(application)
     private val batteryRepository = BatteryRepository(application, historyStore)
     private val appUsageRepository = AppUsageRepository(application)
 
@@ -87,6 +89,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
     )
 
     init {
+        syncMonitoringStateWithService()
         if (historyStore.settings.value.monitoringEnabled) {
             val initial = batteryRepository.readSnapshot(monitoringEnabled = true)
             historyStore.addSample(
@@ -102,6 +105,22 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
             )
         }
         refreshUsageStats()
+    }
+
+    fun syncMonitoringStateWithService() {
+        val app = getApplication<Application>()
+        if (historyStore.settings.value.monitoringEnabled &&
+            !BatteryMonitorService.isServiceActive(app)
+        ) {
+            historyStore.setMonitoringEnabled(false)
+            if (BuildConfig.DEV_DIAGNOSTICS) {
+                DevDiagnostics.logEvent(
+                    app,
+                    "SERVICE_LIFECYCLE",
+                    details = mapOf("event" to "reconciled_stopped_externally")
+                )
+            }
+        }
     }
 
     fun completeOnboarding(enableMonitoring: Boolean) {
@@ -198,11 +217,13 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
             isLoadingUsage.value = true
             val snapshot = uiState.value.snapshot
             val capacityMah = (snapshot.estimatedFullCapacityMah ?: snapshot.designCapacityMah).toFloat()
-            val drainRatePerHour = snapshot.drainRatePercentPerHour ?: 8.5f
-            val hourlyDrainMah = (drainRatePerHour / 100f) * capacityMah
+            // Use a stable active-screen drain baseline rather than instantaneous live drain rate
+            // so per-app percentages stay consistent across refreshes and app restarts.
+            val stableActiveDrainPctPerHour = 8.5f
+            val hourlyDrainMah = (stableActiveDrainPctPerHour / 100f) * capacityMah
 
             dailyUsageSummaries.value = appUsageRepository.loadLast7DaysUsage(
-                estimatedHourlyDrainMah = hourlyDrainMah.coerceIn(150f, 1200f),
+                estimatedHourlyDrainMah = hourlyDrainMah.coerceIn(220f, 650f),
                 estimatedBatteryCapacityMah = capacityMah.coerceIn(2000f, 10000f),
                 historyStore = historyStore
             )

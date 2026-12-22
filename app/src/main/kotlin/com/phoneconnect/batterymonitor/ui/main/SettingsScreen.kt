@@ -2,6 +2,8 @@ package com.phoneconnect.batterymonitor.ui.main
 
 import android.content.Intent
 import android.net.Uri
+import com.phoneconnect.batterymonitor.BuildConfig
+import com.phoneconnect.batterymonitor.diag.DevDiagnostics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DarkMode
@@ -107,6 +110,7 @@ fun SettingsTab(
     val palette = LocalNothingPalette.current
     var showAboutDialog by remember { mutableStateOf(false) }
     var showMethodologyDialog by remember { mutableStateOf(false) }
+    var showDevDiagnosticsDialog by remember { mutableStateOf(false) }
     var pendingRestartProfile by remember { mutableStateOf<NothingColorProfile?>(null) }
     val context = LocalContext.current
     val appVersion = remember(context) {
@@ -630,6 +634,17 @@ fun SettingsTab(
                         trailingIcon = Icons.Rounded.ChevronRight,
                         onClick = { showAboutDialog = true }
                     )
+
+                    if (BuildConfig.DEV_DIAGNOSTICS) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        SettingsActionRow(
+                            icon = Icons.Rounded.Build,
+                            title = "DEVELOPER OPTIONS",
+                            subtitle = "Backend CPU, flush & calculation logs",
+                            trailingIcon = Icons.Rounded.ChevronRight,
+                            onClick = { showDevDiagnosticsDialog = true }
+                        )
+                    }
                 }
             }
         }
@@ -657,6 +672,10 @@ fun SettingsTab(
             appVersion = appVersion,
             onDismiss = { showAboutDialog = false }
         )
+    }
+
+    if (showDevDiagnosticsDialog && BuildConfig.DEV_DIAGNOSTICS) {
+        DevDiagnosticsDialog(onDismiss = { showDevDiagnosticsDialog = false })
     }
 }
 
@@ -817,7 +836,7 @@ private fun OpenSourceAboutDialog(
                 ) {
                     MethodologyBlock(
                         title = "DEVELOPER & PACKAGE",
-                        body = "Author: Hetansh\nPackage ID: com.batterypanda.app\nRepository: github.com/hetanshhx/Battery-Panda"
+                        body = "Author: Hetansh\nPackage ID: ${context.packageName}\nRepository: github.com/hetanshhx/Battery-Panda"
                     )
                     MethodologyBlock(
                         title = "LICENSE (MIT)",
@@ -907,7 +926,7 @@ private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
                 ) {
                     MethodologyBlock(
                         title = "1. BATTERY HEALTH % & DUAL-CELL",
-                        body = "Measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, Estimated Full Capacity = (Delta mAh / Delta %) × 100, compared to your Design Capacity. When Dual-Cell (2x) is enabled, current, charge-counter, and auto-detected design capacity are doubled to reflect both cells."
+                        body = "Measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, Estimated Full Capacity = (Delta mAh / Delta %) × 100, compared to your Design Capacity (recording one refined estimate per session). When Dual-Cell (2x) is enabled, current, charge-counter, and auto-detected design capacity are doubled to reflect both cells."
                     )
                     MethodologyBlock(
                         title = "2. LIVE POWER, RATE & ETA",
@@ -919,15 +938,19 @@ private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
                     )
                     MethodologyBlock(
                         title = "4. SCREEN-ON TIME & WAKE-UPS",
-                        body = "Queries Android UsageStatsManager events over the last 7 days. Screen-On Time pairs interactive/non-interactive screen events; wake-ups count activity launches per app."
+                        body = "Queries Android UsageStatsManager events over the last 7 days. Screen-On Time pairs interactive/non-interactive screen events; per-app foreground time and wake-ups are derived from activity resume/pause events."
                     )
                     MethodologyBlock(
                         title = "5. DATA & PER-APP BATTERY %",
-                        body = "Reads Wi-Fi and Mobile data via NetworkStatsManager. Per-app battery estimates weight foreground time against observed hourly mAh drain."
+                        body = "Reads Wi-Fi and Mobile data via NetworkStatsManager. Per-app battery estimates weight exact foreground time against a consistent active-drain baseline."
                     )
                     MethodologyBlock(
                         title = "6. LOCAL LOGGING",
                         body = "BatteryMonitorService stores up to 2,500 timestamped samples locally on-device. No data ever leaves your phone."
+                    )
+                    MethodologyBlock(
+                        title = "7. OFFLINE DEVICE CATALOG",
+                        body = "Hardware specs are read live from Android system APIs, while model and SoC part codes are translated offline via the bundled device and processor catalogs."
                     )
                 }
 
@@ -970,6 +993,137 @@ private fun MethodologyBlock(title: String, body: String) {
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.textMuted
             )
+        }
+    }
+}
+
+@Composable
+private fun DevDiagnosticsDialog(onDismiss: () -> Unit) {
+    val palette = LocalNothingPalette.current
+    val context = LocalContext.current
+    var refreshTick by remember { mutableStateOf(0) }
+    val stats = remember(refreshTick) { DevDiagnostics.getStats(context) }
+    val recentLines = remember(refreshTick) { DevDiagnostics.readRecentLines(context, limit = 40) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = palette.card,
+            contentColor = palette.textPrimary,
+            border = BorderStroke(1.dp, palette.hairlineBorder)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .heightIn(max = 600.dp)
+            ) {
+                Text(
+                    text = "DEVELOPER OPTIONS",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "CPU: ${stats.processCpuMs} ms • HEAP: ${String.format(java.util.Locale.US, "%.1f", stats.heapUsedMb)} MB • EVENTS: ${stats.totalEventsLogged}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = palette.accent
+                )
+                Text(
+                    text = "AVG TICK: ${String.format(java.util.Locale.US, "%.1f", stats.avgTickMs)} ms • FLUSH: ${String.format(java.util.Locale.US, "%.1f", stats.avgFlushMs)} ms • FILE: ${stats.savedFileBytes / 1024} KB",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = palette.textMuted
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = palette.elevatedCard,
+                    border = BorderStroke(1.dp, palette.hairlineBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .heightIn(min = 140.dp, max = 300.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .padding(10.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (recentLines.isEmpty()) {
+                            Text(
+                                text = "No diagnostic events logged yet.",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = palette.textMuted
+                            )
+                        } else {
+                            recentLines.forEach { line ->
+                                Text(
+                                    text = line,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = palette.textPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            DevDiagnostics.flushNow(context)
+                            refreshTick++
+                        },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Text("FLUSH", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            DevDiagnostics.createShareIntent(context)?.let { intent ->
+                                runCatching {
+                                    context.startActivity(Intent.createChooser(intent, "Export Dev Logs"))
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Text("EXPORT", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            DevDiagnostics.clear(context)
+                            refreshTick++
+                        },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Text("CLEAR", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.accent,
+                        contentColor = palette.onAccent
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("CLOSE", fontFamily = FontFamily.Monospace)
+                }
+            }
         }
     }
 }

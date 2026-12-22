@@ -1,5 +1,6 @@
 package com.phoneconnect.batterymonitor.monitor
 
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -16,12 +17,14 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
+import com.phoneconnect.batterymonitor.BuildConfig
 import com.phoneconnect.batterymonitor.MainActivity
 import com.phoneconnect.batterymonitor.R
 import com.phoneconnect.batterymonitor.data.BatteryHistoryStore
 import com.phoneconnect.batterymonitor.data.BatteryRepository
 import com.phoneconnect.batterymonitor.data.BatterySample
 import com.phoneconnect.batterymonitor.data.BatterySnapshot
+import com.phoneconnect.batterymonitor.diag.DevDiagnostics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,7 +71,7 @@ class BatteryMonitorService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        historyStore = BatteryHistoryStore(applicationContext)
+        historyStore = BatteryHistoryStore.getInstance(applicationContext)
         batteryRepository = BatteryRepository(applicationContext, historyStore)
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         createNotificationChannel()
@@ -76,12 +79,21 @@ class BatteryMonitorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            isRunning = false
             historyStore.setMonitoringEnabled(false)
             stopSelf()
             return START_NOT_STICKY
         }
 
+        isRunning = true
         historyStore.setMonitoringEnabled(true)
+        if (BuildConfig.DEV_DIAGNOSTICS) {
+            DevDiagnostics.logEvent(
+                this,
+                "SERVICE_LIFECYCLE",
+                details = mapOf("event" to "onStartCommand", "action" to (intent?.action ?: "start"))
+            )
+        }
         val initialSnapshot = batteryRepository.readSnapshot()
         val notification = buildNotification(initialSnapshot)
 
@@ -120,6 +132,14 @@ class BatteryMonitorService : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         historyStore.flushSamplesNow()
         if (historyStore.settings.value.monitoringEnabled) {
+            if (BuildConfig.DEV_DIAGNOSTICS) {
+                DevDiagnostics.logEvent(
+                    this,
+                    "SERVICE_LIFECYCLE",
+                    details = mapOf("event" to "onTaskRemoved_restart_scheduled")
+                )
+                DevDiagnostics.flushNow(this)
+            }
             val restartIntent = Intent(applicationContext, BatteryMonitorService::class.java)
             val pendingIntent = PendingIntent.getForegroundService(
                 applicationContext,
@@ -138,12 +158,17 @@ class BatteryMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        isRunning = false
         monitorJob?.cancel()
         if (receiverRegistered) {
             runCatching { unregisterReceiver(batteryReceiver) }
             receiverRegistered = false
         }
         historyStore.flushSamplesNow()
+        if (BuildConfig.DEV_DIAGNOSTICS) {
+            DevDiagnostics.logEvent(this, "SERVICE_LIFECYCLE", details = mapOf("event" to "onDestroy"))
+            DevDiagnostics.flushNow(this)
+        }
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -151,6 +176,8 @@ class BatteryMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun recordAndUpdateNotification(intent: Intent?) {
+        val tickStart = SystemClock.elapsedRealtime()
+        val prevUpdateMs = lastUpdateMillis
         val snapshot = batteryRepository.readSnapshot(intent, monitoringEnabled = true)
         lastUpdateMillis = snapshot.timestampMillis
         lastNotifiedLevel = snapshot.level
@@ -168,7 +195,10 @@ class BatteryMonitorService : Service() {
         )
         val manager = getSystemService(NotificationManager::class.java)
         val notification = buildNotification(snapshot)
-        val key = "${snapshot.level}|${snapshot.statusLabel}|${snapshot.plugTypeLabel}|${snapshot.temperatureCelsius}"
+        val isInteractive = powerManager.isInteractive
+        // Avoid re-posting the persistent notification on 0.1°C fluctuations while screen is off.
+        val tempKey = if (isInteractive) snapshot.temperatureCelsius.toString() else snapshot.temperatureCelsius.toInt().toString()
+        val key = "${snapshot.level}|${snapshot.statusLabel}|${snapshot.plugTypeLabel}|$tempKey"
         if (key != lastNotificationKey) {
             lastNotificationKey = key
             manager.notify(NOTIFICATION_ID, notification)
@@ -176,6 +206,26 @@ class BatteryMonitorService : Service() {
         checkChargeAlarm(manager, snapshot)
         checkThermalWarning(manager, snapshot)
         com.phoneconnect.batterymonitor.widget.BatteryWidgetUpdater.updateAll(this)
+        if (BuildConfig.DEV_DIAGNOSTICS) {
+            val gapSec = if (prevUpdateMs > 0L) ((snapshot.timestampMillis - prevUpdateMs) / 1000L) else 0L
+            DevDiagnostics.logEvent(
+                this,
+                "SERVICE_TICK",
+                durationMs = SystemClock.elapsedRealtime() - tickStart,
+                details = mapOf(
+                    "lvl" to snapshot.level,
+                    "chg" to snapshot.isCharging,
+                    "ma" to snapshot.currentMa,
+                    "ccMah" to snapshot.chargeCounterMah,
+                    "volt" to String.format(Locale.US, "%.2f", snapshot.voltageVolts),
+                    "temp" to String.format(Locale.US, "%.1f", snapshot.temperatureCelsius),
+                    "gapSec" to gapSec,
+                    "dualCell" to historyStore.settings.value.dualCellBattery,
+                    "screenOn" to isInteractive,
+                    "trigger" to if (intent == null) "poll" else "broadcast"
+                )
+            )
+        }
     }
 
     private fun checkThermalWarning(manager: NotificationManager, snapshot: BatterySnapshot) {
@@ -345,6 +395,19 @@ class BatteryMonitorService : Service() {
         const val THERMAL_NOTIFICATION_ID = 1003
         const val ACTION_STOP = "com.phoneconnect.batterymonitor.action.STOP_MONITOR"
         private const val SAMPLE_INTERVAL_MS = 60_000L
+
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
+        fun isServiceActive(context: Context): Boolean {
+            if (isRunning) return true
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+            @Suppress("DEPRECATION")
+            return am.getRunningServices(50).any {
+                it.service.className == BatteryMonitorService::class.java.name
+            }
+        }
 
         fun start(context: Context) {
             val intent = Intent(context, BatteryMonitorService::class.java)

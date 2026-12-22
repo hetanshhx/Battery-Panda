@@ -2,6 +2,23 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [2.0.1] - 2026-12-22
+
+### Added
+- Bundled offline device model catalog (25,000+ Play-supported models) and expanded offline SoC catalog (Snapdragon, MediaTek Dimensity/Helio, Exynos, Google Tensor, Unisoc) plus dual-cell fast-charging hints
+- Added **Accuracy Note** sections to **Device** specs and battery detail popups (**Battery Health**, **Charging & Discharging**, **Temperature**, **Battery Cycles**)
+- Added a subtle right-edge scroll indicator pill to scrollable detail popups
+
+### Changed
+- Improved **Usage** tab consistency by computing per-app foreground time from `UsageEvents` and using a stable active-drain baseline across refreshes
+- Updated **Battery Health** session tracking to refine one capacity estimate per contiguous 10%+ session instead of appending on every 1% step
+- Reduced background disk writes by debouncing sample flushes to 5% level changes or 5-minute intervals, and reduced screen-off notification updates on minor 0.1°C fluctuations
+- Fixed **Internal Storage** capacity reporting to display advertised hardware capacity alongside OS-usable storage
+
+### Fixed
+- Fixed color profile occasionally reverting to default red when background monitoring updated settings
+- Fixed top monitoring toggle and status staying **ON / LIVE** after background activity was stopped externally from Recents
+
 ## [2.0.0] - 2026-12-21
 
 ### Added

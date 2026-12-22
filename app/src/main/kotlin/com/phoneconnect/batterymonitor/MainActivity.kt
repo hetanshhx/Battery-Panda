@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -22,12 +23,19 @@ import com.phoneconnect.batterymonitor.ui.theme.BatteryMonitorTheme
 import com.phoneconnect.batterymonitor.ui.theme.LocalNothingPalette
 
 class MainActivity : ComponentActivity() {
+    private val mainViewModel: MainScreenViewModel by viewModels()
+
+    override fun onResume() {
+        super.onResume()
+        mainViewModel.syncMonitoringStateWithService()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         setContent {
-            val viewModel: MainScreenViewModel = viewModel()
+            val viewModel = mainViewModel
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
             val isDark = when (uiState.settings.themeMode) {

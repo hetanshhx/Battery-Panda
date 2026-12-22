@@ -1,6 +1,9 @@
 package com.phoneconnect.batterymonitor.data
 
 import android.content.Context
+import android.os.SystemClock
+import com.phoneconnect.batterymonitor.BuildConfig
+import com.phoneconnect.batterymonitor.diag.DevDiagnostics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,7 +18,8 @@ import kotlin.math.roundToInt
 
 class BatteryHistoryStore(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _samples = MutableStateFlow(loadSamples())
@@ -24,6 +28,7 @@ class BatteryHistoryStore(context: Context) {
     private var lastFlushedMillis = 0L
     private var lastFlushedLevel = -1
     private var lastFlushedCharging: Boolean? = null
+    private var lastHealthSessionStartTs = 0L
 
     private val _settings = MutableStateFlow(loadSettings())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -37,6 +42,7 @@ class BatteryHistoryStore(context: Context) {
     val trackedCycles: Float
         get() = cumulativeDischargedPct / 100f
 
+    @Synchronized
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val updated = transform(_settings.value)
         saveSettings(updated)
@@ -72,20 +78,43 @@ class BatteryHistoryStore(context: Context) {
         _samples.value = trimmed
 
         if (last != null && sample.level < last.level) {
-            cumulativeDischargedPct += (last.level - sample.level).toFloat()
+            val delta = (last.level - sample.level).toFloat()
+            cumulativeDischargedPct += delta
             prefs.edit().putFloat(KEY_CUMULATIVE_DISCHARGED_PCT, cumulativeDischargedPct).apply()
+            if (BuildConfig.DEV_DIAGNOSTICS) {
+                DevDiagnostics.logEvent(
+                    appContext,
+                    "CYCLE_DELTA",
+                    details = mapOf(
+                        "deltaPct" to delta,
+                        "trackedCycles" to (cumulativeDischargedPct / 100f)
+                    )
+                )
+            }
         }
 
-        // Debounce expensive JSON serialization: flush only on level/charging change or every 5 minutes.
+        // Debounce expensive JSON serialization: flush on >=5% level change, charging state change, or every 5 minutes.
         val now = sample.timestampMillis
-        val shouldFlush = sample.level != lastFlushedLevel ||
+        val levelJump = lastFlushedLevel < 0 || abs(sample.level - lastFlushedLevel) >= 5
+        val shouldFlush = levelJump ||
             sample.isCharging != lastFlushedCharging ||
             (now - lastFlushedMillis >= DISK_FLUSH_INTERVAL_MS)
         if (shouldFlush) {
             lastFlushedMillis = now
             lastFlushedLevel = sample.level
             lastFlushedCharging = sample.isCharging
-            ioScope.launch { saveSamples(trimmed) }
+            ioScope.launch {
+                val t0 = SystemClock.elapsedRealtime()
+                saveSamples(trimmed)
+                if (BuildConfig.DEV_DIAGNOSTICS) {
+                    DevDiagnostics.logEvent(
+                        appContext,
+                        "DISK_FLUSH",
+                        durationMs = SystemClock.elapsedRealtime() - t0,
+                        details = mapOf("samples" to trimmed.size)
+                    )
+                }
+            }
         }
 
         // AccuBattery-style session calculation: when a contiguous charging/discharging segment
@@ -118,12 +147,49 @@ class BatteryHistoryStore(context: Context) {
         val estimatedFullMah = ((deltaMah * 100f) / deltaLevel).roundToInt()
         if (estimatedFullMah in 1500..15000) {
             val sessions = _sessionCapacities.value.toMutableList()
-            if (sessions.lastOrNull() != estimatedFullMah) {
+            val isSameSession = first.timestampMillis == lastHealthSessionStartTs && sessions.isNotEmpty()
+            val changed = if (isSameSession) {
+                if (sessions.last() != estimatedFullMah) {
+                    sessions[sessions.lastIndex] = estimatedFullMah
+                    true
+                } else {
+                    false
+                }
+            } else {
+                lastHealthSessionStartTs = first.timestampMillis
                 sessions.add(estimatedFullMah)
+                true
+            }
+            if (changed) {
                 val trimmed = sessions.takeLast(20)
                 saveSessionCapacities(trimmed)
                 _sessionCapacities.value = trimmed
+                if (BuildConfig.DEV_DIAGNOSTICS) {
+                    DevDiagnostics.logEvent(
+                        appContext,
+                        "HEALTH_SESSION",
+                        details = mapOf(
+                            "accepted" to true,
+                            "updatedInPlace" to isSameSession,
+                            "deltaLevel" to deltaLevel,
+                            "deltaMah" to deltaMah,
+                            "estimatedFullMah" to estimatedFullMah,
+                            "sessionsCount" to trimmed.size
+                        )
+                    )
+                }
             }
+        } else if (BuildConfig.DEV_DIAGNOSTICS) {
+            DevDiagnostics.logEvent(
+                appContext,
+                "HEALTH_SESSION",
+                details = mapOf(
+                    "accepted" to false,
+                    "deltaLevel" to deltaLevel,
+                    "deltaMah" to deltaMah,
+                    "estimatedFullMah" to estimatedFullMah
+                )
+            )
         }
     }
 
@@ -391,5 +457,14 @@ class BatteryHistoryStore(context: Context) {
         private const val KEY_DAILY_USAGE_CACHE = "daily_usage_cache_7d"
         private const val MAX_SAMPLES = 2500
         private const val DISK_FLUSH_INTERVAL_MS = 300_000L
+
+        @Volatile
+        private var instance: BatteryHistoryStore? = null
+
+        fun getInstance(context: Context): BatteryHistoryStore {
+            return instance ?: synchronized(this) {
+                instance ?: BatteryHistoryStore(context.applicationContext).also { instance = it }
+            }
+        }
     }
 }
