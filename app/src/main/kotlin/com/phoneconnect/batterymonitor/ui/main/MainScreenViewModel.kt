@@ -17,6 +17,7 @@ import com.phoneconnect.batterymonitor.data.TemperatureUnit
 import com.phoneconnect.batterymonitor.data.ThemeMode
 import com.phoneconnect.batterymonitor.diag.DevDiagnostics
 import com.phoneconnect.batterymonitor.monitor.BatteryMonitorService
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +47,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
     private val selectedUsageDayIndex = MutableStateFlow(0)
     private val isLoadingUsage = MutableStateFlow(false)
     private var lastUsageRefreshMillis = 0L
+    private var usageRefreshJob: Job? = null
 
     val uiState: StateFlow<BatteryUiState> = combine(
         batteryRepository.observeBatterySnapshot(),
@@ -207,7 +209,13 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
         ) {
             return
         }
-        viewModelScope.launch {
+        if (!force && usageRefreshJob?.isActive == true) {
+            return
+        }
+        if (force) {
+            usageRefreshJob?.cancel()
+        }
+        usageRefreshJob = viewModelScope.launch {
             val granted = appUsageRepository.hasUsageAccessPermission()
             hasUsageAccess.value = granted
             if (!granted) {

@@ -2,6 +2,20 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [2.0.2] - 2026-12-23
+
+### Changed
+- Renamed the **General** tab to **Overview**
+- Renamed **Device // Identity** to **Device // Software** and **Hardware // Matrix** to **Hardware // Specifications** on the Device tab
+- Displayed Android version without API level and formatted Security Patch as `Month Year`
+- Renamed **Appearance // Theme & Icon** to **Appearance // Theme & Colour**, **Monitoring // Background** to **Monitoring // Sampling**, and **Background Monitor** to **Live Monitoring** with an updated sensor icon
+- Focused detail popups (**Battery Health**, **Charging & Discharging**, **Temperature**, **Battery Cycles**) to their 2 most relevant recommendations and moved general tips into **Real-Time Recommendations**
+- Prevented overlapping Usage queries on startup/resume and persisted active health session tracking across service restarts
+
+### Fixed
+- Fixed auto-cycling and transition jitters in **Real-Time Recommendations** and the hidden Easter egg
+- Fixed heading text truncation on longer **Real-Time Recommendations** titles
+
 ## [2.0.1] - 2026-12-22
 
 ### Added

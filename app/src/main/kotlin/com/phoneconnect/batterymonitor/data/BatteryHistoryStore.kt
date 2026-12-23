@@ -28,7 +28,7 @@ class BatteryHistoryStore(context: Context) {
     private var lastFlushedMillis = 0L
     private var lastFlushedLevel = -1
     private var lastFlushedCharging: Boolean? = null
-    private var lastHealthSessionStartTs = 0L
+    private var lastHealthSessionStartTs = prefs.getLong(KEY_LAST_HEALTH_SESSION_START_TS, 0L)
 
     private val _settings = MutableStateFlow(loadSettings())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -157,6 +157,7 @@ class BatteryHistoryStore(context: Context) {
                 }
             } else {
                 lastHealthSessionStartTs = first.timestampMillis
+                prefs.edit().putLong(KEY_LAST_HEALTH_SESSION_START_TS, lastHealthSessionStartTs).apply()
                 sessions.add(estimatedFullMah)
                 true
             }
@@ -210,7 +211,9 @@ class BatteryHistoryStore(context: Context) {
             .remove(KEY_SAMPLES)
             .remove(KEY_SESSION_CAPACITIES)
             .remove(KEY_CUMULATIVE_DISCHARGED_PCT)
+            .remove(KEY_LAST_HEALTH_SESSION_START_TS)
             .apply()
+        lastHealthSessionStartTs = 0L
         _samples.value = emptyList()
         _sessionCapacities.value = emptyList()
         cumulativeDischargedPct = 0f
@@ -440,6 +443,7 @@ class BatteryHistoryStore(context: Context) {
         private const val PREFS_NAME = "battery_panda_prefs"
         private const val KEY_SAMPLES = "battery_samples"
         private const val KEY_SESSION_CAPACITIES = "session_capacities"
+        private const val KEY_LAST_HEALTH_SESSION_START_TS = "last_health_session_start_ts"
         private const val KEY_CUMULATIVE_DISCHARGED_PCT = "cumulative_discharged_pct"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_COLOR_PROFILE = "nothing_color_profile"

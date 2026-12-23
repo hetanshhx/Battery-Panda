@@ -80,6 +80,7 @@ import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Tune
@@ -106,13 +107,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -459,7 +459,7 @@ private fun NothingFloatingDock(
 ) {
     val palette = LocalNothingPalette.current
     val tabs = listOf(
-        Triple(0, "GENERAL", Icons.Rounded.BatteryFull),
+        Triple(0, "OVERVIEW", Icons.Rounded.BatteryFull),
         Triple(1, "USAGE", Icons.Rounded.Apps),
         Triple(2, "DEVICE", Icons.Rounded.PhoneAndroid),
         Triple(3, "SETTINGS", Icons.Rounded.Settings)
@@ -606,7 +606,7 @@ private fun OverallBatteryStatsTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.NotificationsOff,
+                            imageVector = Icons.Rounded.Sensors,
                             contentDescription = null,
                             tint = palette.accent,
                             modifier = Modifier.size(20.dp)
@@ -946,6 +946,22 @@ private fun buildRealtimeBatteryTips(
             onAction = {
                 runCatching { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
             }
+        ),
+        RealtimeTip(
+            title = "Avoid Sitting at 0% or 100%",
+            description = "Leaving your phone plugged in at 100% overnight or draining to 0% accelerates chemical capacity wear."
+        ),
+        RealtimeTip(
+            title = "Use a Certified Charger & Cable",
+            description = "If charging wattage is lower than expected, try a certified charger/cable or check the USB port for lint."
+        ),
+        RealtimeTip(
+            title = "Warm Cold Batteries Naturally",
+            description = "Very cold weather temporarily lowers voltage—let the phone warm up naturally before fast charging."
+        ),
+        RealtimeTip(
+            title = "Use Battery Saver Below 20%",
+            description = "Enabling Battery Saver under 20% limits background sync and extends remaining runtime when you need it."
         )
     )
 
@@ -958,13 +974,15 @@ private fun buildRealtimeBatteryTips(
 @Composable
 private fun RealtimeSuggestionsCard(tips: List<RealtimeTip>) {
     val palette = LocalNothingPalette.current
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { tips.size.coerceAtLeast(1) })
+    val currentTips by rememberUpdatedState(tips)
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { currentTips.size.coerceAtLeast(1) })
 
-    LaunchedEffect(tips.size, pagerState.isScrollInProgress) {
-        if (tips.size > 1 && !pagerState.isScrollInProgress) {
-            while (true) {
-                delay(6_000L)
-                val nextPage = (pagerState.currentPage + 1) % tips.size
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(6_000L)
+            val count = currentTips.size
+            if (count > 1 && !pagerState.isScrollInProgress) {
+                val nextPage = (pagerState.currentPage + 1) % count
                 pagerState.animateScrollToPage(
                     page = nextPage,
                     animationSpec = tween(durationMillis = 480)
@@ -1012,16 +1030,17 @@ private fun RealtimeSuggestionsCard(tips: List<RealtimeTip>) {
                 HorizontalPager(
                     state = pagerState,
                     pageSpacing = 12.dp,
+                    beyondViewportPageCount = 1,
                     modifier = Modifier.fillMaxWidth()
                 ) { page ->
-                    val currentTip = tips[page]
+                    val currentTip = tips[page.coerceIn(0, tips.lastIndex)]
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = palette.elevatedCard,
                         border = BorderStroke(1.dp, palette.hairlineBorder),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(142.dp)
+                            .height(158.dp)
                     ) {
                         Column(
                             modifier = Modifier
@@ -1035,7 +1054,7 @@ private fun RealtimeSuggestionsCard(tips: List<RealtimeTip>) {
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.textPrimary,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -1127,13 +1146,11 @@ private fun StatsDetailDialog(
             recommendations = if (snapshot.healthPercent == null) {
                 listOf(
                     "Keep Live Monitoring ON for at least one 10%+ charge or discharge session to calculate health.",
-                    "Avoid letting the battery sit at 100% or 0% for long periods.",
                     "Keep the phone cool while charging—heat is the main cause of capacity wear."
                 )
             } else {
                 listOf(
                     "Charging between 20% and 80% helps slow down natural capacity degradation.",
-                    "Use a cool, flat surface while fast charging to protect battery longevity.",
                     "Recalibrate naturally by letting a 10%+ session complete every few weeks."
                 )
             }
@@ -1161,14 +1178,12 @@ private fun StatsDetailDialog(
             recommendations = if (snapshot.isCharging) {
                 listOf(
                     "Charging slows down naturally above 80% to protect the battery from excess heat.",
-                    "If charging wattage is lower than expected, try a certified cable or check the port for lint.",
                     "Wired AC charging runs cooler and faster than wireless charging."
                 )
             } else {
                 listOf(
                     "Lowering screen brightness and switching off 5G when signal is weak reduces active draw.",
-                    "If idle draw stays high, inspect background apps in the Usage tab.",
-                    "Enabling Battery Saver below 20% limits background sync and extends remaining runtime."
+                    "If idle draw stays high, inspect background apps in the Usage tab."
                 )
             }
         }
@@ -1183,8 +1198,7 @@ private fun StatsDetailDialog(
             )
             recommendations = listOf(
                 "If temperature rises above 40°C (104°F), pause intensive apps and remove thick cases while charging.",
-                "Never leave your phone in direct sunlight or inside a parked car.",
-                "Very cold weather temporarily lowers battery voltage—warm the phone naturally before fast charging."
+                "Never leave your phone in direct sunlight or inside a parked car."
             )
         }
         StatsDetailSection.CYCLES_CAPACITY -> {
@@ -1202,8 +1216,7 @@ private fun StatsDetailDialog(
             )
             recommendations = listOf(
                 "Shallow top-ups (e.g., 30% to 80%) cause less wear than full 0% to 100% cycles.",
-                "Combined cycles include hardware cycles plus discharge cycles recorded by Battery Panda.",
-                "You can set a custom Design Capacity in Settings if your phone uses a dual-cell battery."
+                "You can set a custom Design Capacity or Dual-Cell (2x) mode in Settings if needed."
             )
         }
         StatsDetailSection.TREND -> {
@@ -1251,31 +1264,6 @@ private fun StatsDetailDialog(
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .drawWithContent {
-                            drawContent()
-                            if (scrollState.maxValue > 0) {
-                                val viewportH = size.height
-                                val totalH = viewportH + scrollState.maxValue.toFloat()
-                                val thumbH = (viewportH * (viewportH / totalH)).coerceIn(28.dp.toPx(), viewportH * 0.65f)
-                                val fraction = scrollState.value.toFloat() / scrollState.maxValue.toFloat()
-                                val thumbY = fraction * (viewportH - thumbH)
-                                val pillW = 3.dp.toPx()
-                                val x = size.width - pillW
-                                drawRoundRect(
-                                    color = palette.dotInactive.copy(alpha = 0.5f),
-                                    topLeft = Offset(x, 0f),
-                                    size = Size(pillW, viewportH),
-                                    cornerRadius = CornerRadius(pillW / 2f)
-                                )
-                                drawRoundRect(
-                                    color = palette.accent,
-                                    topLeft = Offset(x, thumbY),
-                                    size = Size(pillW, thumbH),
-                                    cornerRadius = CornerRadius(pillW / 2f)
-                                )
-                            }
-                        }
-                        .padding(end = if (scrollState.maxValue > 0) 10.dp else 0.dp)
                         .verticalScroll(scrollState),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -1563,15 +1551,17 @@ private fun PandaFactsEasterEggDialog(onDismiss: () -> Unit) {
     }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { dailyItems.size })
 
-    LaunchedEffect(dailyItems.size, pagerState.isScrollInProgress) {
-        if (dailyItems.size > 1 && !pagerState.isScrollInProgress) {
+    LaunchedEffect(Unit) {
+        if (dailyItems.size > 1) {
             while (true) {
                 delay(6_000L)
-                val nextPage = (pagerState.currentPage + 1) % dailyItems.size
-                pagerState.animateScrollToPage(
-                    page = nextPage,
-                    animationSpec = tween(durationMillis = 480)
-                )
+                if (!pagerState.isScrollInProgress) {
+                    val nextPage = (pagerState.currentPage + 1) % dailyItems.size
+                    pagerState.animateScrollToPage(
+                        page = nextPage,
+                        animationSpec = tween(durationMillis = 480)
+                    )
+                }
             }
         }
     }
@@ -1602,6 +1592,7 @@ private fun PandaFactsEasterEggDialog(onDismiss: () -> Unit) {
                 HorizontalPager(
                     state = pagerState,
                     pageSpacing = 12.dp,
+                    beyondViewportPageCount = 1,
                     modifier = Modifier.fillMaxWidth()
                 ) { page ->
                     val (fact, photoRes) = dailyItems[page]
@@ -1609,7 +1600,9 @@ private fun PandaFactsEasterEggDialog(onDismiss: () -> Unit) {
                         shape = RoundedCornerShape(16.dp),
                         color = palette.elevatedCard,
                         border = BorderStroke(1.dp, palette.hairlineBorder),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(280.dp)
                     ) {
                         Column {
                             Image(
@@ -2680,7 +2673,10 @@ private fun DeviceSpecsTab(
         }.getOrDefault(listOf("Unavailable", "Unavailable", "", "0"))
 
         val securityPatch = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Build.VERSION.SECURITY_PATCH.isNotBlank()) {
-            Build.VERSION.SECURITY_PATCH
+            runCatching {
+                val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(Build.VERSION.SECURITY_PATCH)
+                if (parsed != null) SimpleDateFormat("MMMM yyyy", Locale.US).format(parsed) else Build.VERSION.SECURITY_PATCH
+            }.getOrDefault(Build.VERSION.SECURITY_PATCH)
         } else {
             "N/A"
         }
@@ -2689,7 +2685,7 @@ private fun DeviceSpecsTab(
             val model = friendlyModel
             val nickname = deviceNickname
             val modelCode = Build.MODEL
-            val osLabel = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+            val osLabel = "Android ${Build.VERSION.RELEASE}"
             val patch = securityPatch
             val soc = com.phoneconnect.batterymonitor.data.DeviceCatalog.lookupSocName(context, rawSoc)
             val cpuSub = "$cores Cores • $arch"
@@ -2714,7 +2710,7 @@ private fun DeviceSpecsTab(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            NothingSectionHeader("DEVICE // IDENTITY")
+            NothingSectionHeader("DEVICE // SOFTWARE")
         }
 
         item {
@@ -2764,7 +2760,7 @@ private fun DeviceSpecsTab(
         }
 
         item {
-            NothingSectionHeader("HARDWARE // MATRIX")
+            NothingSectionHeader("HARDWARE // SPECIFICATIONS")
         }
 
         item {

@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Timer
@@ -139,7 +140,7 @@ fun SettingsTab(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            NothingSectionHeader("APPEARANCE // THEME & ICON")
+            NothingSectionHeader("APPEARANCE // THEME & COLOUR")
         }
 
         item {
@@ -254,15 +255,15 @@ fun SettingsTab(
         }
 
         item {
-            NothingSectionHeader("MONITORING // BACKGROUND")
+            NothingSectionHeader("MONITORING // SAMPLING")
         }
 
         item {
             NothingCard {
                 Column(modifier = Modifier.padding(18.dp)) {
                     NothingSwitchRow(
-                        icon = Icons.Rounded.NotificationsActive,
-                        title = "Background Monitor",
+                        icon = Icons.Rounded.Sensors,
+                        title = "Live Monitoring",
                         subtitle = if (settings.monitoringEnabled) {
                             "Active • Tracks live current, wattage, ETA & sessions"
                         } else {
@@ -342,7 +343,7 @@ fun SettingsTab(
                             if (settings.monitoringEnabled) {
                                 "Notify when battery reaches ${settings.chargeAlarmPercent}% while charging"
                             } else {
-                                "Target ${settings.chargeAlarmPercent}% • Turn on Background Monitor to alert"
+                                "Target ${settings.chargeAlarmPercent}% • Turn on Live Monitoring to alert"
                             }
                         } else {
                             "Remind you when battery reaches a chosen charge limit"
@@ -398,7 +399,7 @@ fun SettingsTab(
                             if (settings.monitoringEnabled) {
                                 "Notify & flag when battery reaches 42°C / 107.6°F"
                             } else {
-                                "Flag above 42°C • Turn on Background Monitor for alerts"
+                                "Flag above 42°C • Turn on Live Monitoring for alerts"
                             }
                         } else {
                             "Alert when battery temperature rises too high"
@@ -930,7 +931,7 @@ private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
                     )
                     MethodologyBlock(
                         title = "2. LIVE POWER, RATE & ETA",
-                        body = "Active when Background Monitor is ON. Samples current (mA) and voltage (V). Power = |Current(A)| × Voltage(V). Charging/discharge rate and ETA update from recent samples or live current."
+                        body = "Active when Live Monitoring is ON. Samples current (mA) and voltage (V). Power = |Current(A)| × Voltage(V). Charging/discharge rate and ETA update from recent samples or live current."
                     )
                     MethodologyBlock(
                         title = "3. BATTERY CYCLES",
