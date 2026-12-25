@@ -1,6 +1,7 @@
 package com.phoneconnect.batterymonitor
 
 import android.app.ActivityManager
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,9 +31,27 @@ class MainActivity : ComponentActivity() {
         mainViewModel.syncMonitoringStateWithService()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleResumeIntent(intent)
+    }
+
+    private fun handleResumeIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(
+                com.phoneconnect.batterymonitor.monitor.BatteryMonitorService.EXTRA_RESUME_MONITORING,
+                false
+            ) == true
+        ) {
+            intent.removeExtra(com.phoneconnect.batterymonitor.monitor.BatteryMonitorService.EXTRA_RESUME_MONITORING)
+            mainViewModel.setMonitoringEnabled(true)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleResumeIntent(intent)
 
         setContent {
             val viewModel = mainViewModel

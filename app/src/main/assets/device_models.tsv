@@ -27,6 +27,7 @@
 101F	Fujitsu ARROWS A SoftBank 101F
 101K	Kyocera HONEY BEE
 101N	NEC MEDIAS CH 101N
+1095EL1A	KENSHI 1095EL1A_ROW
 10A20S	LGE LG Ultra Tab
 10A30Q	LGE LG Ultra Tab
 10AWM20S	LGE LG Ultra Tab
@@ -1840,6 +1841,7 @@ A80	BMSE A80_WIFI
 A801M	TCT (Alcatel) Alcatel A83 5G
 A80RG11	Archos Quechua Tablet 8
 A81F	Ceibal Ibirapita
+A82	Unihertz AG-A82
 A831L-D	AOC
 A853	Motorola Droid
 A854	Motorola Droid
@@ -3822,7 +3824,7 @@ C1505	Sony Xperia E
 C1604	Sony Xperia E dual
 C1605	Sony Xperia E dual
 C16_PRO	Oukitel C16 Pro
-C17	Oukitel C17_A16_EEA
+C17	FOSSiBOT C17_ROW
 C17 LITE	FOSSiBOT C17_Lite_EEA
 C17 MINI	Oukitel C17_Mini_go_EEA
 C17 PLUS	Oukitel C17_Plus_EEA
@@ -3857,6 +3859,7 @@ C26 MINI	Oukitel C26_Mini_go_EEA
 C27 PRO	Oukitel C27_Pro_EEA
 C3	Acer_C3_EUR
 C30	COLORROOM C30_Pro
+C3017	HUIHUANG C3017_EEA
 C30PLUS	ECOPAD C30plus_EEA
 C31	Oukitel C31_EEA
 C31 PRO	Oukitel C31_Pro_EEA
@@ -5971,7 +5974,6 @@ FIG-LX2	HUAWEI P smart
 FIG-LX3	HUAWEI P smart
 FIG-TL00	Huawei 华为畅享7S
 FIG-TL10	Huawei 华为畅享7S
-FIJISC	Motorola moto e(6i)
 FILY	FILY F8
 FINNEY U1	Sirin FINNEY PHONE
 FIRE 6	Doogee Fire_6
@@ -6428,10 +6430,6 @@ GIGI_U1	GIGI U1
 GINI N8	Gini n8
 GINI_TAB_V7	Just5 GINI Tab V7
 GINKGO	Redmi Note 8
-GINZZU GT-1050	Ginzzu GT-1050
-GINZZU GT-7115	Ginzzu GT-7115
-GINZZU GT-7210	Ginzzu GT-7210
-GINZZU GT-8110	Ginzzu GT-8110
 GIONEE A1	Gionee A1
 GIONEE A10	gionee_A10
 GIONEE F10	Gionee F10
@@ -6617,6 +6615,7 @@ GS370_PLUS	Gigaset GS370_Plus
 GS53-6	Gigaset ME Pure
 GS55-6	Gigaset ME
 GS57-6	Gigaset ME Pro
+GS6806	NX(Dubai) NXE5001
 GSI ON ARM64	Acer A10M2
 GSMART AKU A1	GSmart Aku A1
 GSMART ALTO A2	GSmart Alto A2
@@ -6638,367 +6637,6 @@ GSMART T4	GSmart T4
 GSMART TUKU T2	GSmart Tuku T2
 GSMART7TAB	Gigabyte TM75A
 GT 70	Condor SP665
-GT-B5330	Samsung Galaxy Chat
-GT-B5330B	Samsung Galaxy Chat
-GT-B5330L	Samsung Galaxy Chat
-GT-B5510	Samsung Galaxy Y Pro
-GT-B5510B	Samsung Galaxy Y Pro
-GT-B5510L	Samsung Galaxy Y Pro
-GT-B5512	Samsung Galaxy Y Pro Duos
-GT-B5512B	Samsung Galaxy Y Pro Duos
-GT-B7510	Samsung Galaxy Pro
-GT-B7510B	Samsung Galaxy Pro
-GT-B7510L	Samsung Galaxy Pro
-GT-B7810	Samsung Galaxy M Pro2
-GT-B9062	Samsung Galaxy (China)
-GT-B9120	Samsung Absolute
-GT-B9150	Samsung Homesync
-GT-I5500	Samsung Galaxy Europa
-GT-I5500B	Samsung Europa
-GT-I5500L	Samsung Europa
-GT-I5500M	Samsung Europa
-GT-I5503	Samsung Galaxy Europa
-GT-I5503T	Samsung Europa
-GT-I5508	Samsung Galaxy Europa
-GT-I5510	Samsung Galaxy Europa
-GT-I5510L	Samsung Europa
-GT-I5700	Samsung Galaxy Spica
-GT-I5700L	Samsung Galaxy Spica
-GT-I5700R	Samsung Galaxy Spica
-GT-I5800	Samsung Galaxy Apollo
-GT-I5800D	Samsung Galaxy Apollo
-GT-I5800L	Samsung Galaxy Apollo
-GT-I5801	Samsung Galaxy Apollo
-GT-I8150	Samsung Galaxy W
-GT-I8150B	Samsung Galaxy W
-GT-I8150T	Samsung Galaxy W
-GT-I8160	Samsung Galaxy Ace2
-GT-I8160L	Samsung Galaxy Ace2
-GT-I8160P	Samsung Galaxy Ace2
-GT-I8190	Samsung Galaxy S3 Mini
-GT-I8190L	Samsung Galaxy S3 Mini
-GT-I8190N	Samsung Galaxy S3 Mini
-GT-I8190T	Samsung Galaxy S3 Mini
-GT-I8200	Samsung Galaxy S3 Mini Value Edition
-GT-I8200L	Samsung Galaxy S3 Mini
-GT-I8200N	Samsung Galaxy S3 Mini Value Edition
-GT-I8200Q	Samsung Galaxy S3 Mini Value Edition
-GT-I8250	Samsung Galaxy Beam
-GT-I8258	Samsung Galaxy M Style
-GT-I8260	Samsung Galaxy Core
-GT-I8260E	Samsung Galaxy Core Safe
-GT-I8260L	Samsung Galaxy Core
-GT-I8262	Samsung Galaxy Core
-GT-I8262B	Samsung Galaxy S3 Duos
-GT-I8268	Samsung Galaxy Duos
-GT-I8530	Samsung Galaxy Beam
-GT-I8550E	Samsung Galaxy Win
-GT-I8550L	Samsung Galaxy win
-GT-I8552	Samsung Galaxy Win
-GT-I8552B	Samsung Galaxy Win
-GT-I8558	Samsung Galaxy Win
-GT-I8580	Samsung Galaxy Core Advance
-GT-I8730	Samsung Galaxy Express
-GT-I8730T	Samsung Galaxy Express
-GT-I9000	Samsung Galaxy S
-GT-I9000B	Samsung Galaxy S
-GT-I9000M	Samsung Galaxy S
-GT-I9000T	Samsung Galaxy S
-GT-I9001	Samsung Galaxy S Plus
-GT-I9003	Samsung Galaxy S
-GT-I9003L	Samsung Galaxy S
-GT-I9008L	Samsung Galaxy S
-GT-I9010	Samsung Galaxy S
-GT-I9018	Samsung Galaxy S
-GT-I9050	Samsung Galaxy S
-GT-I9060	Samsung Galaxy Grand Neo
-GT-I9060C	Samsung Galaxy Grand Neo Plus
-GT-I9060I	Samsung Galaxy Grand Neo Plus
-GT-I9060L	Samsung Galaxy Grand Neo
-GT-I9060M	Samsung Galaxy Grand Neo Plus
-GT-I9063T	Samsung Galaxy Grand Neo
-GT-I9070	Samsung Galaxy S Advance
-GT-I9070P	Samsung Galaxy S Advance
-GT-I9080E	Samsung Galaxy Grand
-GT-I9080L	Samsung Galaxy Grand
-GT-I9082	Samsung Galaxy Grand Duos
-GT-I9082C	Samsung Galaxy Grand Neo
-GT-I9082I	Samsung Galaxy Grand duos
-GT-I9082L	Samsung Galaxy Grand Duos
-GT-I9100	Samsung Galaxy S2
-GT-I9100G	Samsung Galaxy S2 Plus
-GT-I9100M	Samsung Galaxy S2
-GT-I9100P	Samsung Galaxy S2
-GT-I9100T	Samsung Galaxy S2
-GT-I9103	Samsung Galaxy S2
-GT-I9105	Samsung Galaxy S2 Plus
-GT-I9105P	Samsung Galaxy S2 Plus
-GT-I9108	Samsung Galaxy S2
-GT-I9118	Samsung Galaxy Grand
-GT-I9128	Samsung Galaxy Grand
-GT-I9128E	Samsung Galaxy Grand
-GT-I9128I	Samsung Galaxy Grand
-GT-I9128V	Samsung Galaxy Grand
-GT-I9150	Samsung Galaxy Mega 5.8
-GT-I9152	Samsung Galaxy Mega 5.8
-GT-I9152P	Samsung Galaxy Mega Plus
-GT-I9158	Samsung Galaxy Mega 5.8
-GT-I9158P	Samsung Galaxy Mega Plus
-GT-I9158V	Samsung Galaxy Mega Plus
-GT-I9168	Samsung Galaxy Grand Neo
-GT-I9168I	Samsung Galaxy Grand Neo
-GT-I9190	Samsung Galaxy S4 Mini
-GT-I9192	Samsung Galaxy S4 Mini
-GT-I9192I	Samsung Galaxy S4 Mini
-GT-I9195	Samsung Galaxy S4 Mini
-GT-I9195I	Samsung Galaxy S4 Mini
-GT-I9195L	Samsung Galaxy S4 Mini
-GT-I9195T	Samsung Galaxy S4 Mini
-GT-I9195X	Samsung Galaxy S4 Mini
-GT-I9197	Samsung Galaxy S4 Mini
-GT-I9200	Samsung Galaxy Mega 6.3
-GT-I9205	Samsung Galaxy Mega 6.3
-GT-I9208	Samsung Galaxy Mega 6.3
-GT-I9210	Samsung Galaxy S2 LTE
-GT-I9210T	Samsung Galaxy S2
-GT-I9220	Samsung Galaxy Note
-GT-I9228	Samsung Galaxy Note
-GT-I9230	Samsung Galaxy Golden
-GT-I9235	Samsung Galaxy Golden
-GT-I9260	Samsung Galaxy Premier
-GT-I9268	Samsung Galaxy Premier
-GT-I9295	Samsung Galaxy S4 Active
-GT-I9300	Samsung Galaxy S3
-GT-I9300I	Samsung Galaxy S3 Neo
-GT-I9300T	Samsung Galaxy S3
-GT-I9301I	Samsung Galaxy S3 Neo
-GT-I9301Q	Samsung Galaxy S3 Neo
-GT-I9305	Samsung Galaxy S3
-GT-I9305N	Samsung Galaxy S3
-GT-I9305T	Samsung Galaxy S3
-GT-I9308	Samsung Galaxy S3
-GT-I9308I	Samsung Galaxy S3 Neo Plus
-GT-I9500	Samsung Galaxy S4
-GT-I9502	Samsung Galaxy S4 Duos
-GT-I9505	Samsung Galaxy S4
-GT-I9505G	Google Galaxy S4 Google Play edition
-GT-I9505X	Samsung Galaxy S4
-GT-I9506	Samsung Galaxy S4
-GT-I9507	Samsung Galaxy S4
-GT-I9507V	Samsung Galaxy S4
-GT-I9508	Samsung Galaxy S4
-GT-I9508C	Samsung Galaxy S4
-GT-I9508V	Samsung Galaxy S4
-GT-I9515	Samsung Galaxy S4
-GT-I9515L	Samsung Galaxy S4
-GT-N5100	Samsung Galaxy Note 8.0
-GT-N5105	Samsung Galaxy Note 8.0
-GT-N5110	Samsung Galaxy Note 8.0
-GT-N5120	Samsung Galaxy Note 8.0
-GT-N7000	Samsung Galaxy Note
-GT-N7005	Samsung Galaxy Note
-GT-N7100	Samsung Galaxy Note2
-GT-N7100T	Samsung Galaxy Note2
-GT-N7102	Samsung Galaxy Note2
-GT-N7102I	Samsung Galaxy Note2
-GT-N7105	Samsung Galaxy Note2
-GT-N7105T	Samsung Galaxy Note2
-GT-N7108	Samsung Galaxy Note2
-GT-N7108D	Samsung Galaxy Note2
-GT-N8000	Samsung Galaxy Note 10.1
-GT-N8005	Samsung Galaxy Note 10.1
-GT-N8010	Samsung Galaxy Note 10.1
-GT-N8013	Samsung Galaxy Note 10.1
-GT-N8020	Samsung Galaxy Note 10.1
-GT-P1000	Samsung Galaxy Tab
-GT-P1000L	Samsung Galaxy Tab
-GT-P1000M	Samsung Galaxy Tab
-GT-P1000N	Samsung Galaxy Tab
-GT-P1000R	Samsung Galaxy Tab
-GT-P1000T	Samsung Galaxy Tab
-GT-P1010	Samsung Galaxy Tab
-GT-P1013	Samsung Galaxy Tab
-GT-P3100	Samsung Galaxy Tab2 7.0
-GT-P3100B	Samsung Galaxy Tab2 7.0
-GT-P3105	Samsung Galaxy Tab2 7.0
-GT-P3110	Samsung Galaxy Tab2 7.0
-GT-P3113	Samsung Galaxy Tab2 7.0
-GT-P5100	Samsung Galaxy Tab2 10.1
-GT-P5110	Samsung Galaxy Tab2 10.1
-GT-P5113	Samsung Galaxy Tab2 10.1
-GT-P5200	Samsung Galaxy Tab3 10.1
-GT-P5210	Samsung Galaxy Tab3 10.1
-GT-P5210XD1	Samsung Galaxy Tab3 10.1
-GT-P5220	Samsung Galaxy Tab3 10.1
-GT-P6200	Samsung Galaxy Tab 7.0 Plus
-GT-P6200L	Samsung Galaxy Tab 7.0 Plus
-GT-P6201	Samsung Galaxy Tab 7.0 Plus
-GT-P6210	Samsung Galaxy Tab 7.0 Plus
-GT-P6211	Samsung Galaxy Tab 7.0 Plus
-GT-P6800	Samsung Galaxy Tab 7.7
-GT-P6810	Samsung Galaxy Tab 7.7
-GT-P7100	Samsung Galaxy Tab 10.1 v
-GT-P7300	Samsung Galaxy Tab 8.9
-GT-P7310	Samsung Galaxy Tab 8.9
-GT-P7320	Samsung Galaxy Tab 8.9
-GT-P7500	Samsung Galaxy Tab 10.1
-GT-P7500D	Samsung Galaxy Tab 10.1
-GT-P7501	Samsung Galaxy Tab 10.1 N
-GT-P7503	Samsung Galaxy Tab 10.1
-GT-P7510	Samsung Galaxy Tab 10.1
-GT-P7511	Samsung Galaxy Tab 10.1 N
-GT-S5280	Samsung Galaxy Star
-GT-S5282	Samsung Galaxy Star
-GT-S5283B	Samsung Galaxy Star Trios
-GT-S5300	Samsung Galaxy Pocket
-GT-S5300B	Samsung Galaxy Pocket
-GT-S5300L	Samsung Galaxy Pocket
-GT-S5301	Samsung Galaxy Pocket
-GT-S5301B	Samsung Galaxy Pocket Plus
-GT-S5301L	Samsung Galaxy Pocket Plus
-GT-S5302	Samsung Galaxy Pocket
-GT-S5302B	Samsung Galaxy Pocket
-GT-S5303	Samsung Galaxy Pocket
-GT-S5303B	Samsung Galaxy Y Plus
-GT-S5310	Samsung Galaxy Pocket Neo
-GT-S5310B	Samsung Galaxy Pocket Neo
-GT-S5310C	Samsung Galaxy Pocket SS
-GT-S5310E	Samsung Galaxy Pocket Neo
-GT-S5310G	Samsung Galaxy Pocket Neo
-GT-S5310I	Samsung Galaxy Pocket Neo
-GT-S5310L	Samsung Galaxy Pocket Neo
-GT-S5310M	Samsung Galaxy Pocket SS
-GT-S5310N	Samsung Galaxy Pocket Neo
-GT-S5310T	Samsung Galaxy Pocket Neo
-GT-S5312	Samsung Galaxy Pocket Neo
-GT-S5312B	Samsung Galaxy Pocket Neo
-GT-S5312C	Samsung Galaxy Pocket Neo
-GT-S5312L	Samsung Galaxy Pocket Neo
-GT-S5312M	Samsung Galaxy Pocket Neo
-GT-S5360	Samsung Galaxy Y
-GT-S5360B	Samsung Galaxy Y
-GT-S5360L	Samsung Galaxy Y
-GT-S5360T	Samsung Galaxy Y
-GT-S5363	Samsung Galaxy Y
-GT-S5367	Samsung Galaxy Y TV
-GT-S5368	Samsung Galaxy Y
-GT-S5369	Samsung Galaxy Y
-GT-S5570	Samsung Galaxy Mini
-GT-S5570B	Samsung Galaxy Mini
-GT-S5570I	Samsung Galaxy Mini
-GT-S5570L	Samsung Galaxy Mini
-GT-S5578	Samsung Galaxy Mini
-GT-S5660	Samsung Galaxy Gio
-GT-S5660B	Samsung Galaxy Gio
-GT-S5660L	Samsung Galaxy Gio
-GT-S5660M	Samsung Galaxy Gio
-GT-S5660V	Samsung Galaxy Gio
-GT-S5670	Samsung Galaxy Fit
-GT-S5670B	Samsung Galaxy Fit
-GT-S5670L	Samsung Galaxy Fit
-GT-S5690	Samsung Galaxy Xcover
-GT-S5690L	Samsung Galaxy Xcover
-GT-S5690M	Samsung Galaxy Xcover
-GT-S5690R	Samsung Galaxy Xcover
-GT-S5830	Samsung Galaxy Ace
-GT-S5830B	Samsung Galaxy Ace
-GT-S5830C	Samsung Galaxy Ace
-GT-S5830D	Samsung Galaxy Ace
-GT-S5830F	Samsung Galaxy Ace
-GT-S5830G	Samsung Galaxy Ace
-GT-S5830I	Samsung Galaxy Ace
-GT-S5830L	Samsung Galaxy Ace
-GT-S5830M	Samsung Galaxy Ace
-GT-S5830T	Samsung Galaxy Ace
-GT-S5831I	Samsung Galaxy Ace
-GT-S5838	Samsung Galaxy Ace
-GT-S5839I	Samsung Galaxy Ace
-GT-S6010	Samsung Galaxy Music
-GT-S6010L	Samsung Galaxy Music
-GT-S6012	Samsung Galaxy Music Duos
-GT-S6012B	Samsung Galaxy Music Duos
-GT-S6102	Samsung Galaxy Y Duos
-GT-S6102B	Samsung Galaxy Y Duos
-GT-S6102E	Samsung Galaxy Y Duos
-GT-S6108	Samsung Galaxy Y Pop
-GT-S6293T	Samsung Roy VE DTV
-GT-S6310	Samsung Galaxy Young
-GT-S6310B	Samsung Galaxy Young
-GT-S6310L	Samsung Galaxy Young
-GT-S6310N	Samsung Galaxy Young
-GT-S6310T	Samsung Galaxy Young
-GT-S6312	Samsung Galaxy Young
-GT-S6313T	Samsung Galaxy Young
-GT-S6352	Samsung Galaxy Ace Duos
-GT-S6358	Samsung Galaxy Ace
-GT-S6500	Samsung Galaxy Mini2
-GT-S6500D	Samsung Galaxy Mini2
-GT-S6500L	Samsung Galaxy Mini2
-GT-S6500T	Samsung Galaxy Mini2
-GT-S6790	Samsung Galaxy Fame
-GT-S6790E	Samsung Galaxy Fame
-GT-S6790L	Samsung Galaxy Fame
-GT-S6790N	Samsung Galaxy Fame
-GT-S6792L	Samsung Galaxy Fame Lite Duos
-GT-S6800	Samsung Galaxy Ace Advance
-GT-S6802	Samsung Galaxy Ace Duos
-GT-S6802B	Samsung Galaxy Ace Duos
-GT-S6810	Samsung Galaxy Fame
-GT-S6810B	Samsung Galaxy Fame
-GT-S6810E	Samsung Galaxy Fame
-GT-S6810L	Samsung Galaxy Fame
-GT-S6810M	Samsung Galaxy Fame
-GT-S6810P	Samsung Galaxy Fame
-GT-S6812	Samsung Galaxy Fame
-GT-S6812B	Samsung Galaxy Fame
-GT-S6812C	Samsung Galaxy Fame
-GT-S6812I	Samsung Galaxy Fame
-GT-S6818	Samsung Galaxy Fame
-GT-S6818V	Samsung Galaxy Fame
-GT-S7262	Samsung Galaxy Star Plus
-GT-S7270	Samsung Galaxy Ace3
-GT-S7270L	Samsung Galaxy Ace3
-GT-S7272	Samsung Galaxy Ace3
-GT-S7272C	Samsung Galaxy Ace3 Duos
-GT-S7273T	Samsung Galaxy Ace3 Duos TV
-GT-S7275	Samsung Galaxy Ace3
-GT-S7275B	Samsung Galaxy Ace3
-GT-S7275R	Samsung Galaxy Ace3
-GT-S7275T	Samsung Galaxy Ace3
-GT-S7275Y	Samsung Galaxy Ace3
-GT-S7278	Samsung Galaxy Ace3
-GT-S7278U	Samsung Galaxy Ace3 Duos
-GT-S7390	Samsung Galaxy Fresh
-GT-S7390E	Samsung Galaxy Fresh
-GT-S7390G	Samsung Galaxy Fresh
-GT-S7390L	Samsung Galaxy Trend Lite
-GT-S7392	Samsung Galaxy Trend
-GT-S7392L	Samsung Galaxy Trend
-GT-S7500	Samsung Galaxy Ace Plus
-GT-S7500L	Samsung Galaxy Ace Plus
-GT-S7500T	Samsung Galaxy Ace Plus
-GT-S7500W	Samsung Galaxy Ace Plus
-GT-S7508	Samsung Galaxy Ace Plus
-GT-S7560	Samsung Galaxy Ace2 X
-GT-S7560M	Samsung Galaxy Ace2 X
-GT-S7562	Samsung Galaxy S DUOS
-GT-S7562C	Samsung Galaxy Trend Duos
-GT-S7562I	Samsung Galaxy Trend Duos
-GT-S7562L	Samsung Galaxy S DUOS
-GT-S7566	Samsung Galaxy S duos
-GT-S7568	Samsung Galaxy S Duos
-GT-S7568I	Samsung Galaxy Trend
-GT-S7572	Samsung Galaxy Trend Duos
-GT-S7580	Samsung Galaxy Trend Plus
-GT-S7580E	Samsung Galaxy Trend Plus
-GT-S7580L	Samsung Galaxy Trend Plus
-GT-S7582	Samsung Galaxy S Duos2
-GT-S7582L	Samsung Galaxy S Duos2
-GT-S7583T	Samsung Galaxy Trend Plus
-GT-S7710	Samsung Galaxy Xcover2
-GT-S7710L	Samsung Galaxy Xcover2
-GT-S7898	Samsung Galaxy Trend2
-GT-S7898I	Samsung Galaxy Trend2
 GT540	LGE Swift
 GT540F	LGE Swift
 GT540GO	LGE Swift
@@ -7091,7 +6729,7 @@ H634 BLK	BERGSTROM H634_BLK
 H6573	Franko A03
 H6733	Franko A01
 H6733 PRO	Mobiwire MTN
-H67A1	Mobiwire Rodiall Pro
+H67A1	Mobiwire MTN Max Pro 5G
 H67A2	LENIX MAX
 H67M1	LENIX Pro
 H7	Hisense Vidaa
@@ -7221,6 +6859,7 @@ HELIO 62	helio_62
 HELIO 63	helio_63
 HELIO 65	helio_65
 HELIO 80	Symphony helio_80
+HELIO VOLT 30	helio_VOLT_30
 HELIX	STK(Santok) STK Helix
 HELO3	Elisa Viihde Sound
 HERO 20	AllCall HERO_20
@@ -7527,6 +7166,7 @@ HOPE7 MAX	X-TIGI Hope7_Max
 HORIZON ANDROID TV	HORIZON EU
 HORIZON_M	Echo Mobiles MODELABS MOBILES
 HOT 100	SEGO Hot_100
+HOT 200	SEGO Hot_200G
 HOT STREAMER V3	HOT (il) StreamerV3
 HOT STREAMER V5	HOT (il) CONNECT_V5
 HOT2	Ruio S6539Q
@@ -8790,6 +8430,7 @@ IDO	Xiaomi Redmi 3
 IDOL2S_ORANGE	TCT (Alcatel) IDOL 2 S
 IF195A	Infocus Big Tab
 IF236A	Infocus Big Tab
+IF5075W76C	DreamSource InteractiveFlatPanel
 IF9002	Infocus M5s
 IF9003	InFocus M6S
 IF9007	Sharp Pi
@@ -8805,6 +8446,7 @@ IFP41_1	ViewSonic IFP41_1_Series
 IFP51	ViewSonic IFP51_Series
 IFP53	ViewSonic IFP53_Series
 IFP63	ViewSonic IFP63 Series
+IFPD3576_PRO	Clevertouch Interactive_Touchscreen_Display
 IFPO3V7PRO	V7 IFPXX03-V7PRO
 IHTPRO64	Oukitel OT8_EEA
 IHUNT CYBER SHARK 4G	iHunt Cyber_Shark_EEA
@@ -12453,6 +12095,7 @@ LOGIKIDS_5	Logicom LOGIKIDS_5_Rev2
 LON-AL00	Huawei Mate 9 Pro
 LON-L29	Huawei Mate 9 Pro
 LOOK3	Look2innovate LKTABLET3
+LOOPPHONE	LoopDL LoopPhone_EEA
 LOS ANGELES	TCT (Alcatel) One Touch 990
 LOTUS	Xiaomi MI PLAY
 LP	FUNPAD KISOK LP
@@ -12542,6 +12185,7 @@ LUVO 001	LUVO 001
 LUVO 001L	LUVO 001L
 LUX_MINI	Clevertouch LUX Mini
 LUX_MINI_MODULE	Clevertouch LUX Mini
+LX18 PRO MAX	LINNEX LX18_Pro_Max
 LX50	Moveby LINNEX
 LXX511	LAVA LXX511
 LXX513	LAVA LXX513
@@ -12579,6 +12223,7 @@ M02	Fujitsu arrows M02
 M025EC	Xiaomi 17T Pro
 M06	FCNT arrows We2 Plus M06
 M07	FCNT arrows We2 M07
+M077CE	REDMI Note 18
 M07R7	Excelvan SMY_M07R7
 M07R7_EEA	Excelvan SMY-M07R7
 M08	FCNT arrows Alpha M08
@@ -12778,6 +12423,7 @@ M51W	Sony Xperia Z1 Compact
 M521	Morep Smart V1
 M531DA	Xiaomi 17T
 M532	Fujitsu STYLISTIC M532
+M540BF	REDMI Note 18 Pro
 M55	mMax M55
 M555	Fujitsu ARROWS M555
 M5E01	CZ Electronics Mint_Jane
@@ -12874,12 +12520,12 @@ MAGNO P1	Zuum MAGNO_P1
 MAGNO P4	Zuum MAGNO_P4
 MAGNO PLUS	ZUUM MAGNO PLUS
 MAGNO R II	Zuum MAGNO_R_II
+MAGNO S	Zuum MAGNO_S1
 MAGNO Z	Zuum MAGNO_Z
 MAGNO-S	Zuum MAGNO
 MAGNUM_PRO	Lava Magnum Pro
 MAGNUS	MyPhone (PL) myPhone MAGNUS
 MAGPAD	Gigabyte PROSCAN PLT1066 / MAG MAGPAD / TEAC TEACTAB / DOPO GS-1008
-MALTA	Motorola moto e(7)
 MALTALSC	Motorola Lenovo K13
 MANGO S5	Mango_S5
 MAR-AL00	Huawei nova 4e
@@ -12967,6 +12613,7 @@ MAXIMUS D1	Maximus D1
 MAXIPOWER SMART TV	KTCtv MAXIPOWER
 MAXIS VFD 700	TCT (Alcatel) NeXT by Maxis (M1)
 MAXIS VFD700	Vodafone Smart ultra 7
+MAXTAB_PLUS	PROTON Maxtab-PLUS
 MAXTRON M2	MAXTRON_M2
 MAXWELL-10	Gigaset Maxwell 10
 MAX_10	Dragontouch Dragon_Touch
@@ -13613,57 +13260,12 @@ MOT41F	Motorola Flipkart India Private Limited
 MOTIONE11	Edcon Motion E1.1
 MOTO	Motorola moto e22
 MOTO 360	Motorola Moto 360 (2nd Gen)
-MOTO E	Motorola Moto E (5)
-MOTO E (4)	Motorola Moto E4
-MOTO E(6) PLUS	Motorola moto e⁶ plus
-MOTO E(6S)	Motorola moto e⁶ˢ
-MOTO E(7) PLUS	Motorola moto g(10)
-MOTO E5	Motorola Moto E (5)
 MOTO E5 (XT1920DL)	Motorola moto e5
-MOTO E5 CRUISE	Motorola moto e(5) cruise
-MOTO E5 PLAY	Motorola Moto E (5) Play
-MOTO E5 PLUS	Motorola moto e(5) plus
 MOTO E5 SUPRA	Motorola moto e5 plus
 MOTO E6	Motorola moto e6s
 MOTO E6 (XT2005DL)	Motorola moto e6
-MOTO G (4)	Motorola Moto G (5) Plus
-MOTO G (5)	Motorola Moto G (5th Gen)
-MOTO G (5) PLUS	Motorola Moto G Plus (5th Gen)
-MOTO G - 2025	Motorola moto g - 2026
-MOTO G 5G (2022)	Motorola moto g stylus (2023)
-MOTO G 5G - 2023	Motorola moto g 5G - 2024
-MOTO G 5G PLUS	motorola one 5G
-MOTO G MAX	Motorola moto g87
-MOTO G PLAY	Motorola Moto G (4) Play
-MOTO G PLAY (XT2093DL)	Motorola moto g play (2021)
-MOTO G PLAY - 2024	Motorola moto g - 2025
-MOTO G POWER	Motorola moto g power (2021)
-MOTO G POWER - 2025	Motorola moto g power - 2026
-MOTO G POWER 5G - 2023	Motorola moto g power 5G - 2024
-MOTO G POWER 5G - 2024	Motorola moto g power - 2025
-MOTO G PURE	Motorola moto g 5G (2022)
-MOTO G STYLUS	Motorola moto g stylus (2021)
-MOTO G STYLUS (2021)	Motorola moto g stylus 5G
-MOTO G STYLUS (XT2115DL)	Motorola moto g stylus (2021)
-MOTO G STYLUS - 2025	Motorola moto g stylus - 2026
-MOTO G STYLUS 5G	Motorola moto g stylus 5G - 2023
-MOTO G STYLUS 5G (2022)	Motorola moto g 5G - 2023
-MOTO G STYLUS 5G - 2023	Motorola moto g stylus 5G - 2024
-MOTO G(10) POWER	Motorola moto g10 power
-MOTO G(100)	Motorola moto g32
-MOTO G(40) FUSION	Motorola moto g40 fusion
-MOTO G(50)	Motorola moto g stylus 5G (2022)
-MOTO G(50) 5G	Motorola moto g power 5G - 2023
-MOTO G(6)	Motorola moto e6
-MOTO G(6) (XT1925DL)	Motorola moto g(6)
-MOTO G(6) PLAY	Motorola moto g(7) power
-MOTO G(6) PLUS	Motorola moto g(7) plus
-MOTO G(60)	Motorola moto g(60)s
-MOTO G(7)	Motorola moto g(8) plus
-MOTO G(7) PLAY	Motorola moto g(8) play
 MOTO G04	Motorola moto g04s
 MOTO G05	Motorola moto g06
-MOTO G20	Motorola moto g(20)
 MOTO G200 5G	motorola edge 30
 MOTO G31(W)	Motorola moto g31
 MOTO G34 5GP	Motorola moto g45 5G
@@ -13671,37 +13273,29 @@ MOTO G47	Motorola moto g77 power
 MOTO G51 5G	Motorola moto g62 5G
 MOTO G53 5G	Motorola moto g34 5G
 MOTO G54 5G	Motorola moto g55 5G
-MOTO G57	Motorola moto g max
 MOTO G64 5G	Motorola moto g66j 5G
-MOTO G67	Motorola moto g max
+MOTO G67	Motorola moto g87
 MOTO G71 5G	Motorola moto g62 5G
 MOTO G73 5G	Motorola moto g54 5G
-MOTO G8 POWER LITE	Motorola moto g(8) power lite
-MOTO G87	Motorola moto g max
 MOTO TAB G70 LTE	Motorola Moto Tab g70
-MOTO X PRO	Motorola Moto X Pro (China)
-MOTO X4	Motorola Moto X (4)
+MOTO X4	motorola one power
 MOTO Z (2)	Motorola Moto Z (2) Force
 MOTO Z2 PLAY	Motorola Moto Z (2) Play
 MOTO Z3	Motorola Moto Z(3)
 MOTO Z3 PLAY	Motorola moto z4
 MOTO Z4	motorola one zoom
 MOTOA953	Motorola Milestone2
-MOTOE2	Motorola Moto E (2nd Gen)
-MOTOE2(4G-LTE)	Motorola Moto E with 4G LTE (2nd Gen)
-MOTOG3	Motorola Moto G (3rd Gen)
-MOTOG3-TE	Motorola Moto G Turbo Edition
 MOTOMB511	Motorola Flipout
 MOTOROIX	Motorola Droid X
-MOTOROLA	Motorola moto g stylus (2022)
-MOTOROLA EDGE	Motorola moto g 5G
+MOTOROLA	Motorola moto g31
+MOTOROLA EDGE	motorola edge 30 ultra
 MOTOROLA EDGE (2022)	motorola edge 2023
 MOTOROLA EDGE 20 PRO	Motorola moto g200 5G
 MOTOROLA EDGE 2023	motorola edge 2024
 MOTOROLA EDGE 2025	motorola edge 70 pro
 MOTOROLA EDGE 30 PRO	Motorola ThinkPhone by Motorola
-MOTOROLA EDGE 40 PRO	Motorola moto g play - 2024
-MOTOROLA EDGE 50 FUSION	Motorola moto g stylus 5G - 2025
+MOTOROLA EDGE 40 PRO	Motorola moto g85 5G
+MOTOROLA EDGE 50 FUSION	Motorola moto g96 5G
 MOTOROLA EDGE 50 NEO	Motorola moto g86 5G
 MOTOROLA EDGE 50 ULTRA	motorola edge 70
 MOTOROLA EDGE 5G UW	motorola edge 5G UW (2021)
@@ -14053,6 +13647,7 @@ MZ606	Motorola XOOM
 MZ609	Motorola XOOM 2
 MZ617	Motorola XOOM 2
 MZYIA	ETTO
+M_18_PROMAX	M-Horse M_18_ProMax_RU
 M_BOT_TAB_1150	Logicom M bot Tab 1150
 M_BOT_TAB_71	Logicom M bot Tab 71
 M_HORSE_M	M-Horse MHORSE M
@@ -14287,8 +13882,6 @@ NEXT7P12	Anydata Nextbook Next7P12
 NEXTEL V.35	Nextel V.35
 NEXTSTAR SMART TV	KTCtv NEXTSTAR
 NEXT_P	Iris NEXT P
-NEXUS 7	Asus Nexus 7 (2012)
-NEXUS 9	HTC Nexus 9 LTE
 NEXUS S 4G	Samsung Nexus S
 NGM M500	NGM Italia SRL M500
 NGM ORION	Enspert orion
@@ -14547,6 +14140,7 @@ OE1	Oteeto OE1_EEA
 OK 2K ANDROID TV	OK (Mediamark) EU
 OK 4K ANDROID TV	OK (Mediamark) OK
 OK GOOGLE TV	OK (Mediamark) OK
+OK17PROMAX4G	OKING OKS26Ultra-4G
 OKAPI10 PRO	Okapi10_Pro
 OKAPI10 PRO MAX	Okapi10_Pro_Max
 OKAPI10 SEC	Okapi10_Sec
@@ -15306,6 +14900,7 @@ PAR-TL20	Huawei nova 3
 PARTNER EVOLUTION	Partner_Evolution
 PASS4G	Jinga Pass4G
 PASSPLUS	Jinga Pass Plus
+PATEPHONE 01	PateplayLab PatePhone_01_EEA
 PATIO100_3G	Fujitsu Patio100
 PAVAPRO10BK	Pavapro10
 PB99400	HTC Desire
@@ -16268,6 +15863,7 @@ R16 PRO	PAITANRY R16-PRO
 R1PLUS_1	Mobicell R1Plus
 R1_LITE	Lava R1LITE
 R2 3G	Blu R2_3G
+R20	ECOPAD R20_EEA
 R2022	F150 R2022_EEA
 R255B	Polytron PRIME T8
 R2_PLUS	M4tel R2 Plus
@@ -16934,6 +16530,7 @@ S12	AlTICE S12
 S12PRO	CONQUEST S12Pro
 S12_PRO	SenlinTech S12_Pro_EEA
 S169	DEXP Ursus S169
+S16PRO	Techview_S16PRO
 S170I	Dexp Ursus S170i
 S18	CWOWDEFU S18 EEA
 S180I	DEXP URSUS S180i
@@ -17392,89 +16989,6 @@ SCG38	Samsung Galaxy S26+
 SCG39	Samsung Galaxy Z Fold8 Ultra
 SCG40	Samsung Galaxy Z Flip8
 SCG41	Samsung Galaxy Z Fold8
-SCH-I100	Samsung Gem
-SCH-I110	Samsung Illusion
-SCH-I200	Samsung Galaxy Stellar
-SCH-I200PP	Samsung Galaxy Stellar
-SCH-I400	Samsung Galaxy S Continuum
-SCH-I405	Samsung Galaxy S Stratosphere
-SCH-I415	Samsung Galaxy Stratosphere2
-SCH-I435	Samsung Galaxy S4 Mini
-SCH-I435L	Samsung Galaxy S4 Mini
-SCH-I500	Samsung Galaxy S
-SCH-I509	Samsung Galaxy Y
-SCH-I510	Samsung Droid Charge
-SCH-I535	Samsung Galaxy S3
-SCH-I535PP	Samsung Galaxy S3
-SCH-I545	Samsung Galaxy S4
-SCH-I545L	Samsung Galaxy S4
-SCH-I545PP	Samsung Galaxy S4
-SCH-I559	Samsung Galaxy Pop (CDMA)
-SCH-I569	Samsung Galaxy Gio
-SCH-I579	Samsung Galaxy Ace Duos
-SCH-I589	Samsung Galaxy Ace Duos
-SCH-I605	Samsung Galaxy Note2
-SCH-I619	Samsung Galaxy Ace
-SCH-I629	Samsung Galaxy Fame
-SCH-I679	Samsung Galaxy Ace3
-SCH-I699I	Samsung China Telecom
-SCH-I705	Samsung Galaxy Tab2 7.0
-SCH-I739	Samsung Galaxy Trend2
-SCH-I759	Samsung Galaxy Infinite
-SCH-I800	Samsung Galaxy Tab
-SCH-I815	Samsung Galaxy Tab 7.7
-SCH-I829	Samsung Galaxy Style Duos
-SCH-I869	Samsung Galaxy Win
-SCH-I879	Samsung Galaxy Grand
-SCH-I879E	Samsung Galaxy Grand Neo+
-SCH-I889	Samsung Galaxy Note
-SCH-I905	Samsung Galaxy Tab 10.1
-SCH-I909	Samsung Galaxy S
-SCH-I915	Samsung Galaxy Tab2 10.1
-SCH-I925	Samsung Galaxy Note 10.1
-SCH-I925U	Samsung Galaxy Note 10.1
-SCH-I929	Samsung Galaxy S2 Duos
-SCH-I939	Samsung Galaxy S3
-SCH-I939D	Samsung Galaxy S3
-SCH-I959	Samsung Galaxy S4
-SCH-L710	Samsung Galaxy S3
-SCH-M828C	Samsung Galaxy Precedent
-SCH-N719	Samsung Galaxy Note2
-SCH-P709	Samsung Galaxy Mega 5.8
-SCH-P729	Samsung Galaxy Mega 6.3
-SCH-P739	Samsung Galaxy Tab 8.9
-SCH-R530C	Samsung Galaxy S3
-SCH-R530M	Samsung Galaxy S3
-SCH-R530U	Samsung Galaxy S3
-SCH-R530X	Samsung Galaxy S3
-SCH-R680	Samsung Repp
-SCH-R720	Samsung Admire
-SCH-R730	Samsung Transfix
-SCH-R740C	Samsung Galaxy Discover
-SCH-R760	Samsung Galaxy S2 Epic
-SCH-R760X	Samsung Galaxy S2
-SCH-R820	Samsung Galaxy Admire
-SCH-R830	Samsung Galaxy Axiom
-SCH-R830C	Samsung Galaxy Admire 2
-SCH-R880	Samsung Acclaim
-SCH-R890	Samsung Galaxy S4 Mini
-SCH-R910	Samsung Galaxy Indulge
-SCH-R915	Samsung Galaxy Indulge
-SCH-R920	Samsung Galaxy Attain
-SCH-R930	Samsung Galaxy S Aviator
-SCH-R940	Samsung Galaxy S Lightray
-SCH-R950	Samsung Galaxy Note2
-SCH-R960	Samsung Galaxy Mega 6.3
-SCH-R970	Samsung Galaxy S4
-SCH-R970C	Samsung Galaxy S4
-SCH-R970X	Samsung Galaxy S4
-SCH-S720C	Samsung Galaxy Proclaim
-SCH-S735C	Samsung Galaxy Discover
-SCH-S738C	Samsung Galaxy Centura
-SCH-S950C	Samsung Galaxy S
-SCH-S960L	Samsung Galaxy S3
-SCH-S968C	Samsung Galaxy S3
-SCH-W789	Samsung Hennessy
 SCHNEIDER 2K ANDROID TV	SCHNEIDER EU、UK、AP
 SCHNEIDER 4K ANDROID TV	SCHNEIDER
 SCHNEIDER ANDROIDTV	SCHNEIDER GMS55A1G
@@ -17530,6 +17044,7 @@ SEATEL V8A	Seatel V8A
 SEATEL V8E	Seatel V8E
 SECHOCHA ULTRA 2	Vodacom Sechocha_Ultra_2
 SEGO EPIC	SEGO_EPIC
+SEGO PIXEL	SEGO_Pixel
 SEI-120G	Globe Telecom Globe
 SEIKI ANDROID TV	Seiki North America
 SEIKI ANDROID TV 2K	Seiki North America
@@ -17555,73 +17070,6 @@ SE_9679	SENSES XXIP1000
 SF56	iBRIT Speed_Pro_Plus
 SFR-G8800	SFR G8800
 SGG-06	TrumpMobile T1
-SGH-I257M	Samsung Galaxy S4 Mini
-SGH-I317M	Samsung Galaxy Note2
-SGH-I337M	Samsung Galaxy S4
-SGH-I467M	Samsung Galaxy Note 8.0
-SGH-I497	Samsung Galaxy Tab2 10.1
-SGH-I527M	Samsung Galaxy Mega 6.3
-SGH-I537	Samsung Galaxy S4 Active
-SGH-I547C	Samsung Galaxy Rugby
-SGH-I717	Samsung Galaxy Note
-SGH-I717D	Samsung Galaxy Note
-SGH-I717M	Samsung Galaxy Note
-SGH-I717R	Samsung Galaxy Note
-SGH-I727	Samsung Galaxy S2 Skyrocket
-SGH-I727R	Samsung Galaxy S2 LTE
-SGH-I747M	Samsung Galaxy S3
-SGH-I748	Samsung Galaxy S3
-SGH-I757M	Samsung Galaxy S2 HD LTE
-SGH-I827D	Samsung Galaxy Ace Q
-SGH-I896	Samsung Galaxy S Captivate
-SGH-I927	Samsung Captivate Glide
-SGH-I957D	Samsung Galaxy Tab 8.9
-SGH-I957M	Samsung Galaxy Tab 8.9
-SGH-I957R	Samsung Galaxy Tab 8.9
-SGH-M819N	Samsung Galaxy Mega 6.3
-SGH-M919	Samsung Galaxy S4
-SGH-M919N	Samsung Galaxy S4
-SGH-M919V	Samsung Galaxy S4
-SGH-N037	Samsung Galaxy Note7
-SGH-N075T	Samsung Galaxy J
-SGH-S730M	Samsung Amazing
-SGH-S959G	Samsung Galaxy S2
-SGH-S970G	Samsung Galaxy S4
-SGH-T399	Samsung Garda
-SGH-T399N	Samsung Garda
-SGH-T499	Samsung Galaxy Mini
-SGH-T499V	Samsung Galaxy Mini
-SGH-T499Y	Samsung Galaxy Mini
-SGH-T589	Samsung Galaxy Q
-SGH-T589R	Samsung Galaxy Q
-SGH-T589W	Samsung Galaxy Q
-SGH-T599	Samsung Galaxy Exhibit
-SGH-T599N	Samsung Galaxy Exhibit
-SGH-T599V	Samsung Galaxy Exhibit
-SGH-T679	Samsung Galaxy Exhibit2
-SGH-T679M	Samsung Galaxy W
-SGH-T699	Samsung Galaxy S BlazeQ
-SGH-T759	Samsung Exhibit
-SGH-T769	Samsung Galaxy S Blaze
-SGH-T779	Samsung Galaxy Tab2 10.1
-SGH-T839	Samsung Sidekick
-SGH-T849	Samsung Galaxy Tab
-SGH-T859	Samsung Galaxy Tab 10.1
-SGH-T869	Samsung Galaxy Tab 7.0 Plus
-SGH-T879	Samsung Galaxy Note
-SGH-T889	Samsung Galaxy Note2
-SGH-T889V	Samsung Galaxy Note2
-SGH-T959	Samsung Galaxy S Vibrant
-SGH-T959D	Samsung Galaxy S Vibrant
-SGH-T959P	Samsung Galaxy S Fascinate
-SGH-T959V	Samsung Galaxy S
-SGH-T959W	Samsung Galaxy S
-SGH-T989	Samsung Galaxy S2
-SGH-T989D	Samsung Galaxy S2 X
-SGH-T999	Samsung Galaxy S3
-SGH-T999L	Samsung Galaxy S3
-SGH-T999N	Samsung Galaxy S3
-SGH-T999V	Samsung Galaxy S3
 SGP311	Sony Xperia Tablet Z
 SGP312	Sony Xperia Tablet Z
 SGP321	Sony Xperia Tablet Z
@@ -17827,50 +17275,6 @@ SHT-AL09	HUAWEI MediaPad M5 8.4
 SHT-W09	HUAWEI MediaPad M5 8.4
 SHT21	Sharp AQUOS PAD SHT21
 SHT22	Sharp AQUOS PAD SHT22
-SHV-E110S	Samsung Galaxy S2
-SHV-E120K	Samsung Galaxy S2 HD LTE
-SHV-E120L	Samsung Galaxy S2 HD LTE
-SHV-E120S	Samsung Galaxy S2 HD LTE
-SHV-E140K	Samsung Galaxy Tab 8.9
-SHV-E140L	Samsung Galaxy Tab 8.9
-SHV-E140S	Samsung Galaxy Tab 8.9
-SHV-E160K	Samsung Galaxy Note
-SHV-E160L	Samsung Galaxy Note
-SHV-E160S	Samsung Galaxy Note
-SHV-E170K	Samsung Galaxy R-Style
-SHV-E170L	Samsung Galaxy R-Style
-SHV-E170S	Samsung Galaxy R-Style
-SHV-E210K	Samsung Galaxy S3
-SHV-E210L	Samsung Galaxy S3
-SHV-E210S	Samsung Galaxy S3
-SHV-E220S	Samsung Galaxy Pop
-SHV-E230K	Samsung Galaxy Note 10.1
-SHV-E230L	Samsung Galaxy Note 10.1
-SHV-E230S	Samsung Galaxy Note 10.1
-SHV-E250K	Samsung Galaxy Note2
-SHV-E250L	Samsung Galaxy Note2
-SHV-E250S	Samsung Galaxy Note2
-SHV-E270K	Samsung Galaxy Grand
-SHV-E270L	Samsung Baffin
-SHV-E270S	Samsung Galaxy Grand
-SHV-E275K	Samsung Galaxy Grand
-SHV-E275S	Samsung Galaxy Grand
-SHV-E300K	Samsung Galaxy S4
-SHV-E300L	Samsung Galaxy S4
-SHV-E300S	Samsung Galaxy S4
-SHV-E310K	Samsung Galaxy Mega 6.3
-SHV-E310L	Samsung Galaxy Mega 6.3
-SHV-E310S	Samsung Galaxy Mega 6.3
-SHV-E330K	Samsung Galaxy S4
-SHV-E330L	Samsung Galaxy S4
-SHV-E330S	Samsung Galaxy S4 LTE-A
-SHV-E370D	Samsung Galaxy S4 Mini
-SHV-E370K	Samsung Galaxy S4 Mini
-SHV-E400K	Samsung Galaxy Golden
-SHV-E400S	Samsung Galaxy Golden
-SHV-E470S	Samsung Galaxy S4 Active
-SHV-E500L	Samsung Galaxy Win
-SHV-E500S	Samsung Galaxy Win
 SHV31	Sharp AQUOS SERIE mini SHV31
 SHV32	Sharp AQUOS SERIE SHV32
 SHV33	Sharp AQUOS SERIE mini SHV33
@@ -17893,39 +17297,6 @@ SHV45-U	Sharp AQUOS sense3
 SHV46	Sharp AQUOS sense3 plus サウンド SHV46
 SHV47	Sharp AQUOS zero2 SHV47
 SHV48	Sharp AQUOS sense3 basic
-SHW-M100S	Samsung Galaxy A
-SHW-M110S	Samsung Galaxy S
-SHW-M130K	Samsung Galaxy K
-SHW-M130L	Samsung Galaxy U
-SHW-M180K	Samsung Galaxy Tab
-SHW-M180L	Samsung Galaxy Tab
-SHW-M180S	Samsung Galaxy Tab
-SHW-M180W	Samsung Galaxy Tab
-SHW-M190S	Samsung Galaxy S
-SHW-M220L	Samsung Galaxy Neo
-SHW-M240S	Samsung Galaxy Ace
-SHW-M250K	Samsung Galaxy S2
-SHW-M250L	Samsung Galaxy S2
-SHW-M250S	Samsung Galaxy S2
-SHW-M290K	Samsung Galaxy Gio
-SHW-M290S	Samsung Galaxy Gio
-SHW-M300W	Samsung Galaxy Tab 10.1
-SHW-M305W	Samsung Galaxy Tab 8.9
-SHW-M340L	Samsung Galaxy M Style
-SHW-M340S	Samsung Galaxy M Style
-SHW-M380K	Samsung Galaxy Tab 10.1
-SHW-M380S	Samsung Galaxy Tab 10.1
-SHW-M380W	Samsung Galaxy Tab 10.1
-SHW-M430W	Samsung Galaxy Tab 7.0 Plus
-SHW-M440S	Samsung Galaxy S3
-SHW-M480K	Samsung Galaxy Note 10.1
-SHW-M480W	Samsung Galaxy Note 10.1
-SHW-M485W	Samsung Galaxy Note 10.1
-SHW-M486W	Samsung Galaxy Note 10.1
-SHW-M500W	Samsung Galaxy Note 8.0
-SHW-M570S	Samsung Galaxy Core Advance
-SHW-M580D	Samsung Galaxy Core Safe
-SHW-M585D	Samsung Galaxy Core Safe
 SI01BB	SiAL Bic camera
 SICO PRO	Sico SmartPhone SSR1-5-8M
 SICO_PLUS2	Sico PLUS2
@@ -18955,119 +18326,7 @@ SM-G889G	Samsung Galaxy XCover FieldPro
 SM-G889YB	Samsung Galaxy XCover FieldPro
 SM-G892A	Samsung Galaxy S8 Active
 SM-G892U	Samsung Galaxy S8 Active
-SM-G9006W	Samsung Galaxy S5
-SM-G9008W	Samsung Galaxy S5
-SM-G9009W	Samsung Galaxy S5
-SM-G900F	Samsung Galaxy S5
-SM-G900FD	Samsung Galaxy S5 Dual SIM
-SM-G900FG	Samsung Galaxy S5 Google Play Edition
-SM-G900FQ	Samsung Galaxy S5
-SM-G900H	Samsung Galaxy S5
-SM-G900I	Samsung Galaxy S5
-SM-G900K	Samsung Galaxy S5
-SM-G900L	Samsung Galaxy S5
-SM-G900M	Samsung Galaxy S5
-SM-G900MD	Samsung Galaxy S5
-SM-G900P	Samsung Galaxy S5
-SM-G900R4	Samsung Galaxy S5
-SM-G900R6	Samsung Galaxy S5
-SM-G900R7	Samsung Galaxy S5
-SM-G900S	Samsung Galaxy S5
-SM-G900T	Samsung Galaxy S5
-SM-G900T1	Samsung Galaxy S5
-SM-G900T3	Samsung Galaxy S5
-SM-G900T4	Samsung Galaxy S5
-SM-G900V	Samsung Galaxy S5
-SM-G900W8	Samsung Galaxy S5
-SM-G900X	Samsung Galaxy S5
-SM-G901F	Samsung Galaxy S5 LTE-A
-SM-G903F	Samsung Galaxy S5 Neo
-SM-G903M	Samsung Galaxy S5 Neo
-SM-G903W	Samsung Galaxy S5 Neo
-SM-G906K	Samsung Galaxy S5
-SM-G906L	Samsung Galaxy S5
-SM-G906S	Samsung Galaxy S5
 SM-G910S	Samsung Galaxy Round
-SM-G9200	Samsung Galaxy S6
-SM-G9208	Samsung Galaxy S6
-SM-G9209	Samsung Galaxy S6
-SM-G920F	Samsung Galaxy S6
-SM-G920I	Samsung Galaxy S6
-SM-G920K	Samsung Galaxy S6
-SM-G920L	Samsung Galaxy S6
-SM-G920P	Samsung Galaxy S6
-SM-G920R4	Samsung Galaxy S6
-SM-G920R6	Samsung Galaxy S6
-SM-G920R7	Samsung Galaxy S6
-SM-G920S	Samsung Galaxy S6
-SM-G920T	Samsung Galaxy S6
-SM-G920T1	Samsung Galaxy S6
-SM-G920V	Samsung Galaxy S6
-SM-G920W8	Samsung Galaxy S6
-SM-G920X	Samsung Galaxy S6
-SM-G9250	Samsung Galaxy S6 Edge
-SM-G925F	Samsung Galaxy S6 edge
-SM-G925I	Samsung Galaxy S6 Edge
-SM-G925K	Samsung Galaxy S6 Edge
-SM-G925L	Samsung Galaxy S6 edge
-SM-G925P	Samsung Galaxy S6 Edge
-SM-G925R4	Samsung Galaxy S6 Edge
-SM-G925R6	Samsung Galaxy S6 Edge
-SM-G925R7	Samsung Galaxy S6 Edge
-SM-G925S	Samsung Galaxy S6 Edge
-SM-G925T	Samsung Galaxy S6 Edge
-SM-G925V	Samsung Galaxy S6 Edge
-SM-G925W8	Samsung Galaxy S6 Edge
-SM-G925X	Samsung Galaxy S6 Edge
-SM-G9280	Samsung Galaxy S6 Edge+
-SM-G9287	Samsung Galaxy S6 edge+
-SM-G9287C	Samsung Galaxy S6 Edge+
-SM-G928C	Samsung Galaxy S6 Edge+
-SM-G928F	Samsung Galaxy S6 edge+
-SM-G928G	Samsung Galaxy S6 Edge+
-SM-G928I	Samsung Galaxy S6 Edge+
-SM-G928K	Samsung Galaxy S6 Edge+
-SM-G928L	Samsung Galaxy S6 Edge+
-SM-G928N0	Samsung Galaxy S6 Edge+
-SM-G928P	Samsung Galaxy S6 Edge+
-SM-G928R4	Samsung Galaxy S6 Edge+
-SM-G928S	Samsung Galaxy S6 Edge+
-SM-G928T	Samsung Galaxy S6 Edge+
-SM-G928V	Samsung Galaxy S6 Edge+
-SM-G928W8	Samsung Galaxy S6 Edge+
-SM-G928X	Samsung Galaxy S6 Edge+
-SM-G9298	Samsung 领世旗舰8
-SM-G9300	Samsung Galaxy S7
-SM-G9308	Samsung Galaxy S7
-SM-G930F	Samsung Galaxy S7
-SM-G930K	Samsung Galaxy S7
-SM-G930L	Samsung Galaxy S7
-SM-G930P	Samsung Galaxy S7
-SM-G930R4	Samsung Galaxy S7
-SM-G930R6	Samsung Galaxy S7
-SM-G930R7	Samsung Galaxy S7
-SM-G930S	Samsung Galaxy S7
-SM-G930T	Samsung Galaxy S7
-SM-G930T1	Samsung Galaxy S7
-SM-G930U	Samsung Galaxy S7
-SM-G930V	Samsung Galaxy S7
-SM-G930VC	Samsung Galaxy S7
-SM-G930VL	Samsung Galaxy S7
-SM-G930W8	Samsung Galaxy S7
-SM-G930X	Samsung Galaxy S7
-SM-G9350	Samsung Galaxy S7 edge
-SM-G935F	Samsung Galaxy S7 edge
-SM-G935K	Samsung Galaxy S7 Edge
-SM-G935L	Samsung Galaxy S7 edge
-SM-G935P	Samsung Galaxy S7 Edge
-SM-G935R4	Samsung Galaxy S7 Edge
-SM-G935S	Samsung Galaxy S7 Edge
-SM-G935T	Samsung Galaxy S7 Edge
-SM-G935U	Samsung Galaxy S7 edge
-SM-G935V	Samsung Galaxy S7 Edge
-SM-G935VC	Samsung Galaxy S7 Edge
-SM-G935W8	Samsung Galaxy S7 Edge
-SM-G935X	Samsung Galaxy S7 Edge
 SM-G9500	Samsung Galaxy S8
 SM-G9508	Samsung Galaxy S8
 SM-G950F	Samsung Galaxy S8
@@ -19501,78 +18760,6 @@ SM-N750L	Samsung Galaxy Note3 Neo
 SM-N750S	Samsung Galaxy Note3 Neo
 SM-N770F	Samsung Galaxy Note10 Lite
 SM-N770X	Samsung Galaxy Note10 Lite
-SM-N900	Samsung Galaxy Note3
-SM-N9000Q	Samsung Galaxy Note3
-SM-N9002	Samsung Galaxy Note3 Duos
-SM-N9005	Samsung Galaxy Note3
-SM-N9006	Samsung Galaxy Note3
-SM-N9007	Samsung Galaxy Note3
-SM-N9008	Samsung Galaxy Note3 Duos
-SM-N9008V	Samsung Galaxy Note3
-SM-N9009	Samsung Galaxy Note3
-SM-N900K	Samsung Galaxy Note3
-SM-N900L	Samsung Galaxy Note3
-SM-N900P	Samsung Galaxy Note3
-SM-N900R4	Samsung Galaxy Note3
-SM-N900S	Samsung Galaxy Note3
-SM-N900T	Samsung Galaxy Note3
-SM-N900U	Samsung Galaxy Note3
-SM-N900V	Samsung Galaxy Note3
-SM-N900W8	Samsung Galaxy Note3
-SM-N9100	Samsung Galaxy Note4
-SM-N9106W	Samsung Galaxy Note4
-SM-N9108V	Samsung Galaxy Note4
-SM-N9109W	Samsung Galaxy Note4
-SM-N910C	Samsung Galaxy Note4
-SM-N910F	Samsung Galaxy Note4
-SM-N910G	Samsung Galaxy Note4
-SM-N910H	Samsung Galaxy Note4
-SM-N910K	Samsung Galaxy Note4
-SM-N910L	Samsung Galaxy Note4
-SM-N910P	Samsung Galaxy Note4
-SM-N910R4	Samsung Galaxy Note4
-SM-N910S	Samsung Galaxy Note4
-SM-N910T	Samsung Galaxy Note4
-SM-N910T2	Samsung Galaxy Note4
-SM-N910T3	Samsung Galaxy Note4
-SM-N910U	Samsung Galaxy Note4
-SM-N910V	Samsung Galaxy Note4
-SM-N910W8	Samsung Galaxy Note4
-SM-N910X	Samsung Galaxy Note4
-SM-N9150	Samsung Galaxy Note Edge
-SM-N915F	Samsung Galaxy Note Edge
-SM-N915FY	Samsung Galaxy Note Edge
-SM-N915G	Samsung Galaxy Note Edge
-SM-N915K	Samsung Galaxy Note Edge
-SM-N915L	Samsung Galaxy Note Edge
-SM-N915P	Samsung Galaxy Note Edge
-SM-N915R4	Samsung Galaxy Note Edge
-SM-N915S	Samsung Galaxy Note Edge
-SM-N915T	Samsung Galaxy Note Edge
-SM-N915T3	Samsung Galaxy Note Edge
-SM-N915V	Samsung Galaxy Note Edge
-SM-N915W8	Samsung Galaxy Note Edge
-SM-N915X	Samsung Galaxy Note Edge
-SM-N916K	Samsung Galaxy Note4
-SM-N916L	Samsung Galaxy Note4 S-LTE
-SM-N916S	Samsung Galaxy Note4 S-LTE
-SM-N9200	Samsung Galaxy Note5
-SM-N9208	Samsung Galaxy Note5
-SM-N920C	Samsung Galaxy Note5
-SM-N920F	Samsung Galaxy Note5
-SM-N920G	Samsung Galaxy Note5
-SM-N920I	Samsung Galaxy Note5
-SM-N920K	Samsung Galaxy Note5
-SM-N920L	Samsung Galaxy Note5
-SM-N920P	Samsung Galaxy Note5
-SM-N920R4	Samsung Galaxy Note5
-SM-N920R6	Samsung Galaxy Note5
-SM-N920R7	Samsung Galaxy Note5
-SM-N920S	Samsung Galaxy Note5
-SM-N920T	Samsung Galaxy Note5
-SM-N920V	Samsung Galaxy Note5
-SM-N920W8	Samsung Galaxy Note5
-SM-N920X	Samsung Galaxy Note5
 SM-N9300	Samsung Galaxy Note7
 SM-N930F	Samsung Galaxy Note7
 SM-N930K	Samsung Galaxy Note7
@@ -20623,6 +19810,7 @@ SOLID_4G3	Blackview SOLID-4G3
 SONATO BY IMAGINEEAR	Imagineear Sonato
 SONEVIEW 4K SMART TV	SONEVIEW
 SONIC	Mobicell Mobicel
+SONIC LITE	Digit Sonic_Lite_EG
 SONIC ONE	Digit Sonic_One
 SONY TABLET P	Sony Tablet P
 SONY TABLET S	Sony Tablet S
@@ -20696,33 +19884,6 @@ SPEEDTAB	Huawei MediaPad 10 Link+
 SPEEDX	iBRIT SpeedX
 SPEED_55	Azumi Speed 55
 SPEED_S8	Accent SPEED S8
-SPH-D600	Samsung Conquer
-SPH-D700	Samsung Galaxy S
-SPH-D710	Samsung Galaxy S2 Epic
-SPH-D710BST	Samsung Galaxy S2 Epic
-SPH-D710VMUB	Samsung Galaxy S2 Epic
-SPH-L300	Samsung Galaxy Victory
-SPH-L520	Samsung Galaxy S4 Mini
-SPH-L600	Samsung Galaxy Mega 6.3
-SPH-L710	Samsung Galaxy S3
-SPH-L710T	Samsung Galaxy S3
-SPH-L720	Samsung Galaxy S4
-SPH-L720T	Samsung Galaxy S4
-SPH-L900	Samsung Galaxy Note2
-SPH-M580	Samsung Replenish
-SPH-M580BST	Samsung Replenish
-SPH-M820-BST	Samsung Galaxy Prevail
-SPH-M830	Samsung Galaxy Rush
-SPH-M840	Samsung Galaxy Prevail2
-SPH-M900	Samsung Moment
-SPH-M910	Samsung VinsQ
-SPH-M920	Samsung Transform
-SPH-M930	Samsung Transform Ultra
-SPH-M930BST	Samsung Transform Ultra
-SPH-M950	Samsung Galaxy Reverb
-SPH-P100	Samsung Galaxy Tab 7.0
-SPH-P500	Samsung Galaxy Tab2 10.1
-SPH-P600	Samsung Galaxy Note 10.1
 SPICE F301	Spice F301
 SPICE F302	Spice F302
 SPICE F305	Spice F305
@@ -22281,9 +21442,7 @@ TITAN P8000 ULTRA CARBON	iHunt P8000_Ultra_EEA
 TITANIUM	Motorola Opus One
 TITANIUM_S9_PLUS	Karbonn Titanium S9 Plus
 TITANX	Hipstreet TITAN X
-TITAN_NIIBR_DS	Motorola Moto G (2nd Gen)
 TITAN_P11000_PRO	iHunt TITAN P11000 PRO
-TITAN_RETBR_DSTV	Motorola Moto G (2nd Gen)
 TITAN_T3_PRO	Haier Titan T3 Pro
 TITAN_T5	Haier Titan T5
 TJD MT-710QU	TJD(SZ) MT-710QU
@@ -23655,6 +22814,7 @@ VOYAGER	Gigabyte TM75A
 VP0703L	VILLAON VP0703L-Liv
 VP10001L	VILLAON V-Pad1
 VP1001L_LIV	VILLAON V-Pad1
+VP2601	vivo Pad FE
 VP5004A	Vulcan Tempo 5
 VP700	Foxconn vizio VP700
 VP73_HYUNDAI	Vestel VP73
@@ -24221,6 +23381,7 @@ X5_T	Phone Max X5_T_EEA
 X6	Easymer X6_EEA
 X600	LeTV Le1
 X650	EPIKONE X650_tigo
+X6B	AEEZO X6B_E
 X6PRO	Easymer X6Pro_EEA
 X6T	Easymer X6T_E
 X6TPRO	Easymer X6TPro_E
@@ -24385,65 +23546,14 @@ XSMART NOVA 8	Xsmart Nova_8
 XSTREAMIPTV1-VT	Airtel XstreamIPTV1
 XSTREAMIPTV4-VT	Airtel XstreamIPTV4
 XSTREAM_SMART_BOX_001	Airtel XStream Smart Box
-XT0000	Motorola Moto E (2nd Gen)
-XT1002	Motorola Moto G (1st Gen)
-XT1003	Motorola Moto G (1st Gen)
-XT1008	Motorola Moto G (1st Gen)
-XT1019	Motorola Moto E (1st Gen)
 XT1021	Motorola DROID MAXX 2
-XT1022	Motorola Moto E (1st Gen)
-XT1023	Motorola Moto E (1st Gen)
-XT1025	Motorola Moto E (1st Gen)
-XT1028	Motorola Moto G (1st Gen)
 XT1030	Motorola Droid Mini
-XT1031	Motorola Moto G (1st Gen)
-XT1032	Motorola Moto G (1st Gen)
-XT1033	Motorola Moto G (1st Gen)
-XT1034	Motorola Moto G (1st Gen)
-XT1039	Motorola Moto G with 4G LTE (1st Gen)
-XT1040	Motorola Moto G with 4G LTE (1st Gen)
-XT1042	Motorola Moto G with 4G LTE (1st Gen)
-XT1045	Motorola Moto G with 4G LTE (1st Gen)
-XT1049	Motorola Moto X (1st Gen)
-XT1050	Motorola Moto X (1st Gen)
-XT1052	Motorola Moto X (1st Gen)
-XT1053	Motorola Moto X (1st Gen)
-XT1055	Motorola Moto X (1st Gen)
-XT1056	Motorola Moto X (1st Gen)
-XT1058	Motorola Moto X (1st Gen)
-XT1060	Motorola Moto X (1st Gen)
-XT1063	Motorola Moto G (2nd Gen)
-XT1064	Motorola Moto G (2nd Gen)
-XT1068	Motorola Moto G (2nd Gen)
-XT1069	Motorola Moto G (2nd Gen)
-XT1072	Motorola Moto G with 4G LTE (2nd Gen)
-XT1077	Motorola Moto G with 4G LTE (2nd Gen)
-XT1078	Motorola Moto G with 4G LTE (2nd Gen)
-XT1079	Motorola Moto G with 4G LTE (2nd Gen)
 XT1080	Motorola Droid MAXX
-XT1085	Motorola Moto X (2nd Gen)
-XT1092	Motorola Moto X (2nd Gen)
-XT1093	Motorola Moto X (2nd Gen)
-XT1094	Motorola Moto X (2nd Gen)
-XT1095	Motorola Moto X (2nd Gen)
-XT1096	Motorola Moto X (2nd Gen)
-XT1097	Motorola Moto X (2nd Gen)
-XT1098	Motorola Moto X (2nd Gen)
 XT1225	Motorola Moto MAXX
 XT1250	Motorola Droid Turbo
 XT1254	Motorola Droid Turbo
-XT1526	Motorola Moto E with 4G LTE (2nd Gen)
-XT1528	Motorola Moto E with 4G LTE (2nd Gen)
-XT1528O	Motorola Moto E with 4G LTE (2nd Gen)
-XT1562	Motorola Moto X Play
-XT1563	Motorola Moto X Play
-XT1564	Motorola Moto X Play
+XT1563	Motorola Moto Z Play
 XT1565	Motorola DROID MAXX 2
-XT1570	Motorola Moto X Style
-XT1572	Motorola Moto X Style
-XT1575	Motorola Moto X Pure Edition
-XT1580	Motorola Moto X Force
-XT1581	Motorola Moto X Force
 XT1585	Motorola DROID Turbo 2
 XT1609	Motorola Moto G4 Play
 XT1635-01	Motorola Moto Z Play Droid
@@ -24460,21 +23570,15 @@ XT1710-08	Motorola Moto Z (2) Play
 XT1710-11	Motorola Moto Z (2) Play
 XT1754	Motorola Moto C
 XT1755	Motorola Moto C
-XT1789-05	Motorola Moto X (4)
-XT1790	Motorola moto g(6)
-XT1799-1	Motorola Moto G (5S)
-XT1799-2	Motorola Moto G (5S)
+XT1789-05	Motorola Moto Z (2) Force
 XT1902-3	Lenovo K8 Note
 XT1924-9	Motorola moto e5 plus
-XT1925-10	Motorola moto g(6)
 XT1929-15	Motorola Moto Z(3)
 XT1941-2	Motorola moto p30 play
 XT1942-1	Motorola moto P30 NOTE
 XT1943-1	Motorola moto p30
-XT1965-6	Motorola moto g(7) plus
 XT1970-5	motorola p50
 XT2125-4	motorola edge s
-XT2137-2	Motorola moto g(50)
 XT2143-1	motorola edge 轻奢版
 XT2153-1	motorola edge s pro
 XT2169-2	Motorola moto g82 5G
@@ -24535,7 +23639,6 @@ XT701	Motorola Droid
 XT702	Motorola Droid
 XT720	Motorola Droid
 XT800	Motorola Glam XT800
-XT830C	Motorola Moto E (1st Gen)
 XT881	Motorola ELECTRIFY 2
 XT885	Motorola Razr V
 XT886	Motorola Razr V
@@ -24552,8 +23655,6 @@ XT918	Motorola RAZR D1
 XT919	Motorola RAZR D3
 XT920	Motorola RAZR D3
 XT925	Motorola DROID RAZR HD
-XT937C	Motorola Moto G (1st Gen)
-XT939G	Motorola Moto G (1st Gen)
 XTOUCH_A5	xTouch A5
 XTRATECH ANDROID TV	Xtratech South America,Ecuador
 XTREME 1	Jivi Xtreme_1

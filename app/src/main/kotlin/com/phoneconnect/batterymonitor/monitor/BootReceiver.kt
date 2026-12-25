@@ -10,7 +10,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             val settings = BatteryHistoryStore.getInstance(context).settings.value
             if (settings.monitoringEnabled && settings.startOnBoot) {
-                BatteryMonitorService.start(context)
+                runCatching { BatteryMonitorService.start(context) }
             }
         }
     }

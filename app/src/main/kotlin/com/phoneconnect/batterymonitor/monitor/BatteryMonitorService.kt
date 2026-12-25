@@ -87,6 +87,7 @@ class BatteryMonitorService : Service() {
 
         isRunning = true
         historyStore.setMonitoringEnabled(true)
+        getSystemService(NotificationManager::class.java).cancel(RESUME_NOTIFICATION_ID)
         if (BuildConfig.DEV_DIAGNOSTICS) {
             DevDiagnostics.logEvent(
                 this,
@@ -384,16 +385,28 @@ class BatteryMonitorService : Service() {
             enableVibration(true)
         }
         manager.createNotificationChannel(thermalChannel)
+
+        val resumeChannel = NotificationChannel(
+            RESUME_CHANNEL_ID,
+            "Monitoring Status",
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = "Notifies if Android pauses background monitoring so you can tap to resume"
+        }
+        manager.createNotificationChannel(resumeChannel)
     }
 
     companion object {
         const val CHANNEL_ID = "battery_monitor_channel"
         const val ALARM_CHANNEL_ID = "charge_alarm_channel"
         const val THERMAL_CHANNEL_ID = "thermal_warning_channel"
+        const val RESUME_CHANNEL_ID = "resume_monitoring_channel"
         const val NOTIFICATION_ID = 1001
         const val ALARM_NOTIFICATION_ID = 1002
         const val THERMAL_NOTIFICATION_ID = 1003
+        const val RESUME_NOTIFICATION_ID = 1004
         const val ACTION_STOP = "com.phoneconnect.batterymonitor.action.STOP_MONITOR"
+        const val EXTRA_RESUME_MONITORING = "extra_resume_monitoring"
         private const val SAMPLE_INTERVAL_MS = 60_000L
 
         @Volatile
@@ -409,9 +422,54 @@ class BatteryMonitorService : Service() {
             }
         }
 
-        fun start(context: Context) {
+        fun start(context: Context): Boolean {
             val intent = Intent(context, BatteryMonitorService::class.java)
-            context.startForegroundService(intent)
+            return try {
+                context.startForegroundService(intent)
+                true
+            } catch (t: Throwable) {
+                BatteryHistoryStore.getInstance(context).setMonitoringEnabled(false)
+                if (BuildConfig.DEV_DIAGNOSTICS) {
+                    DevDiagnostics.logEvent(
+                        context,
+                        "SERVICE_LIFECYCLE",
+                        details = mapOf("event" to "start_blocked", "error" to (t.javaClass.simpleName))
+                    )
+                }
+                showResumeNotification(context)
+                false
+            }
+        }
+
+        private fun showResumeNotification(context: Context) {
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            val channel = NotificationChannel(
+                RESUME_CHANNEL_ID,
+                "Monitoring Status",
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+            manager.createNotificationChannel(channel)
+
+            val resumeIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_RESUME_MONITORING, true)
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                RESUME_NOTIFICATION_ID,
+                resumeIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val profile = BatteryHistoryStore.getInstance(context).settings.value.colorProfile
+            val notification = NotificationCompat.Builder(context, RESUME_CHANNEL_ID)
+                .setSmallIcon(profile.foregroundDrawableRes())
+                .setColor(profile.darkAccentHex.toInt())
+                .setContentTitle("Live Monitoring Stopped")
+                .setContentText("Tap to resume Live Monitoring")
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
+            runCatching { manager.notify(RESUME_NOTIFICATION_ID, notification) }
         }
 
         fun stop(context: Context) {

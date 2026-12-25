@@ -73,6 +73,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -114,6 +116,8 @@ fun SettingsTab(
     var showDevDiagnosticsDialog by remember { mutableStateOf(false) }
     var pendingRestartProfile by remember { mutableStateOf<NothingColorProfile?>(null) }
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val appVersion = remember(context) {
         runCatching {
             @Suppress("DEPRECATION")
@@ -504,6 +508,9 @@ fun SettingsTab(
                     }
 
                     AnimatedVisibility(visible = isCustomCapacityMode) {
+                        val parsedCapacity = customCapacityText.toIntOrNull()
+                        val isAlreadyApplied = settings.designCapacityOverrideMah > 0 &&
+                            parsedCapacity == settings.designCapacityOverrideMah
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -523,17 +530,21 @@ fun SettingsTab(
                             )
                             Button(
                                 onClick = {
-                                    val parsed = customCapacityText.toIntOrNull()
-                                    if (parsed != null && parsed in 500..20000) {
-                                        onSetDesignCapacityOverride(parsed)
+                                    if (parsedCapacity != null && parsedCapacity in 500..20000) {
+                                        onSetDesignCapacityOverride(parsedCapacity)
+                                        focusManager.clearFocus()
+                                        keyboardController?.hide()
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = palette.accent,
-                                    contentColor = palette.onAccent
+                                    containerColor = if (isAlreadyApplied) palette.elevatedCard else palette.accent,
+                                    contentColor = if (isAlreadyApplied) palette.textPrimary else palette.onAccent
                                 )
                             ) {
-                                Text("APPLY", fontFamily = FontFamily.Monospace)
+                                Text(
+                                    text = if (isAlreadyApplied) "APPLIED" else "APPLY",
+                                    fontFamily = FontFamily.Monospace
+                                )
                             }
                         }
                     }
@@ -793,6 +804,8 @@ private fun OpenSourceAboutDialog(
 ) {
     val palette = LocalNothingPalette.current
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     fun openUrl(url: String) {
         runCatching {
@@ -931,7 +944,7 @@ private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
                     )
                     MethodologyBlock(
                         title = "2. LIVE POWER, RATE & ETA",
-                        body = "Active when Live Monitoring is ON. Samples current (mA) and voltage (V). Power = |Current(A)| × Voltage(V). Charging/discharge rate and ETA update from recent samples or live current."
+                        body = "Active when Live Monitoring is ON. Samples average current (mA) and voltage (V). Power = |Current(A)| × Voltage(V). Charging ETA uses Android's fuel-gauge estimate or session rate with >80% CV taper; discharging ETA blends your current session with your 72-hour usage pattern."
                     )
                     MethodologyBlock(
                         title = "3. BATTERY CYCLES",
@@ -1002,6 +1015,8 @@ private fun MethodologyBlock(title: String, body: String) {
 private fun DevDiagnosticsDialog(onDismiss: () -> Unit) {
     val palette = LocalNothingPalette.current
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     var refreshTick by remember { mutableStateOf(0) }
     val stats = remember(refreshTick) { DevDiagnostics.getStats(context) }
     val recentLines = remember(refreshTick) { DevDiagnostics.readRecentLines(context, limit = 40) }

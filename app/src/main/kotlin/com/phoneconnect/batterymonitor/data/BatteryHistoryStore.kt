@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -20,6 +21,7 @@ class BatteryHistoryStore(context: Context) {
 
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val samplesFile = File(appContext.filesDir, "battery_samples.tsv")
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _samples = MutableStateFlow(loadSamples())
@@ -207,6 +209,7 @@ class BatteryHistoryStore(context: Context) {
 
     @Synchronized
     fun clearSamples() {
+        runCatching { samplesFile.delete() }
         prefs.edit()
             .remove(KEY_SAMPLES)
             .remove(KEY_SESSION_CAPACITIES)
@@ -304,8 +307,33 @@ class BatteryHistoryStore(context: Context) {
     }
 
     private fun loadSamples(): List<BatterySample> {
+        if (samplesFile.exists()) {
+            val parsed = runCatching {
+                buildList {
+                    samplesFile.forEachLine(Charsets.UTF_8) { line ->
+                        if (line.isBlank()) return@forEachLine
+                        val parts = line.split('\t')
+                        if (parts.size >= 6) {
+                            add(
+                                BatterySample(
+                                    timestampMillis = parts[0].toLong(),
+                                    level = parts[1].toInt(),
+                                    temperatureCelsius = parts[2].toFloat(),
+                                    voltageVolts = parts[3].toFloat(),
+                                    currentMa = parts[4].toInt(),
+                                    isCharging = parts[5] == "1",
+                                    chargeCounterMah = parts.getOrNull(6)?.toIntOrNull()
+                                )
+                            )
+                        }
+                    }
+                }
+            }.getOrNull()
+            if (parsed != null) return parsed
+        }
+
         val raw = prefs.getString(KEY_SAMPLES, null) ?: return emptyList()
-        return runCatching {
+        val migrated = runCatching {
             val array = JSONArray(raw)
             buildList(array.length()) {
                 for (i in 0 until array.length()) {
@@ -324,23 +352,35 @@ class BatteryHistoryStore(context: Context) {
                 }
             }
         }.getOrDefault(emptyList())
+        if (migrated.isNotEmpty()) {
+            saveSamples(migrated)
+            prefs.edit().remove(KEY_SAMPLES).apply()
+        }
+        return migrated
     }
 
     private fun saveSamples(samples: List<BatterySample>) {
-        val array = JSONArray()
+        val sb = StringBuilder(samples.size * 42)
         for (sample in samples) {
-            val obj = JSONObject().apply {
-                put("t", sample.timestampMillis)
-                put("l", sample.level)
-                put("temp", sample.temperatureCelsius.toDouble())
-                put("v", sample.voltageVolts.toDouble())
-                put("ma", sample.currentMa)
-                put("c", sample.isCharging)
-                sample.chargeCounterMah?.let { put("cc", it) }
+            sb.append(sample.timestampMillis).append('\t')
+                .append(sample.level).append('\t')
+                .append(sample.temperatureCelsius).append('\t')
+                .append(sample.voltageVolts).append('\t')
+                .append(sample.currentMa).append('\t')
+                .append(if (sample.isCharging) '1' else '0').append('\t')
+            if (sample.chargeCounterMah != null) {
+                sb.append(sample.chargeCounterMah)
             }
-            array.put(obj)
+            sb.append('\n')
         }
-        prefs.edit().putString(KEY_SAMPLES, array.toString()).apply()
+        runCatching {
+            val tmp = File(appContext.filesDir, "battery_samples.tsv.tmp")
+            tmp.writeText(sb.toString(), Charsets.UTF_8)
+            if (!tmp.renameTo(samplesFile)) {
+                samplesFile.writeText(sb.toString(), Charsets.UTF_8)
+                tmp.delete()
+            }
+        }
     }
 
     @Synchronized

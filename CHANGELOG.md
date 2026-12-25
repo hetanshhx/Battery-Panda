@@ -2,6 +2,18 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [2.0.3] - 2026-12-25
+
+### Changed
+- Improved charging and discharging ETA accuracy using Android's fuel-gauge estimate, CV taper modeling, and 72-hour usage pattern blending
+- Smoothed live current and wattage readings using `CURRENT_AVERAGE` where available
+- Optimized background sample storage for faster, lighter disk flushes
+- Refreshed the bundled offline device catalog (`24,455` Android 8+ models) and shortened GPU names
+- UI polish across Settings (Custom Design Capacity confirmation) and Battery Health accuracy notes
+
+### Fixed
+- Fixed a background boot-start crash (`ForegroundServiceStartNotAllowedException`) and added a **"Live Monitoring Stopped — Tap to resume"** notification fallback
+
 ## [2.0.2] - 2026-12-23
 
 ### Changed
