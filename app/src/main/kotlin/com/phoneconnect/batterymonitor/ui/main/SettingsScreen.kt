@@ -549,6 +549,21 @@ fun SettingsTab(
                         }
                     }
 
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = palette.elevatedCard,
+                        border = BorderStroke(1.dp, palette.hairlineBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Android's auto-detected capacity often reflects the rated minimum (e.g. 3,785 mAh) rather than the typical spec (e.g. 3,900 mAh). Use Custom if you prefer comparing health against the typical capacity.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textMuted,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(16.dp))
                     NothingSwitchRow(
                         icon = Icons.Rounded.BatteryChargingFull,

@@ -1135,7 +1135,7 @@ private fun StatsDetailDialog(
         StatsDetailSection.HEALTH -> {
             title = "BATTERY HEALTH & CAPACITY"
             summary = "Compares your battery's measured usable capacity against its original factory design capacity."
-            accuracyNote = "Battery Health % is estimated from your logged 10%+ charge or discharge sessions and may fluctuate until 3–5 sessions are recorded. Note: Android's auto-detected Design Capacity often reports rated minimum capacity (e.g. 3,785 mAh) rather than typical capacity (e.g. 3,900 mAh)—you can set Custom Design Capacity in Settings to compare against typical specs, or enable Dual-Cell (2x) if health reads ~50%."
+            accuracyNote = "Battery Health % is estimated from your logged 10%+ charge or discharge sessions. Early readings may fluctuate until 3–5 sessions are recorded; enable Dual-Cell (2x) in Settings if health reads ~50% on fast-charging phones."
             rows = listOf(
                 "CONDITION" to snapshot.healthLabel,
                 "HEALTH SCORE" to (snapshot.healthPercent?.let { "$it%" } ?: "Calculating..."),
