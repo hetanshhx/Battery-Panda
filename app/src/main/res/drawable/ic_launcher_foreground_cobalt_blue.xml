@@ -26,28 +26,29 @@
         android:strokeWidth="2.4"
         android:pathData="M54,33 C39,33 29,43 29,57 C29,71 39.5,80 54,80 C68.5,80 79,71 79,57 C79,43 69,33 54,33 Z" />
 
-    <!-- Left Eye Patch -->
+    <!-- Left Eye Patch (taller & larger for balanced proportions) -->
     <path
         android:fillColor="#111115"
-        android:pathData="M42.5,53.5m-6.8,0a6.8,8.5 0,1 1,13.6 0a6.8,8.5 0,1 1,-13.6 0" />
-    <!-- Right Eye Patch -->
+        android:pathData="M42.5,51.5m-7.5,0a7.5,10.2 0,1 1,15.0 0a7.5,10.2 0,1 1,-15.0 0" />
+    <!-- Right Eye Patch (taller & larger for balanced proportions) -->
     <path
         android:fillColor="#111115"
-        android:pathData="M65.5,53.5m-6.8,0a6.8,8.5 0,1 1,13.6 0a6.8,8.5 0,1 1,-13.6 0" />
+        android:pathData="M65.5,51.5m-7.5,0a7.5,10.2 0,1 1,15.0 0a7.5,10.2 0,1 1,-15.0 0" />
 
     <!-- Left Eye Dot -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M42.5,52.5m-2.3,0a2.3,2.3 0,1 1,4.6 0a2.3,2.3 0,1 1,-4.6 0" />
-    <!-- Right Eye Dot (Profile Accent) -->
+        android:pathData="M42.5,51.0m-2.7,0a2.7,2.7 0,1 1,5.4 0a2.7,2.7 0,1 1,-5.4 0" />
+
+    <!-- Right Eye: Thunder Bolt (Profile Accent) -->
     <path
         android:fillColor="#1E40AF"
-        android:pathData="M65.5,52.5m-2.3,0a2.3,2.3 0,1 1,4.6 0a2.3,2.3 0,1 1,-4.6 0" />
+        android:pathData="M67.2,44.6 L60.8,52.4 L64.9,52.4 L62.6,59.2 L69.6,50.8 L65.3,50.8 Z" />
 
     <!-- Nose -->
     <path
         android:fillColor="#111115"
-        android:pathData="M50.5,62 C50.5,60 57.5,60 57.5,62 C57.5,64.2 55,65.8 54,65.8 C53,65.8 50.5,64.2 50.5,62 Z" />
+        android:pathData="M50.5,62.5 C50.5,60.5 57.5,60.5 57.5,62.5 C57.5,64.7 55,66.3 54,66.3 C53,66.3 50.5,64.7 50.5,62.5 Z" />
 
     <!-- Smile -->
     <path
@@ -55,10 +56,5 @@
         android:strokeColor="#111115"
         android:strokeWidth="2"
         android:strokeLineCap="round"
-        android:pathData="M48,69 Q54,73 60,69" />
-
-    <!-- Forehead Lightning Bolt (Profile Accent) -->
-    <path
-        android:fillColor="#1E40AF"
-        android:pathData="M56,36 L49.5,44.5 L54,44.5 L52,51 L58.5,42.5 L54,42.5 Z" />
+        android:pathData="M48,69.5 Q54,73.5 60,69.5" />
 </vector>

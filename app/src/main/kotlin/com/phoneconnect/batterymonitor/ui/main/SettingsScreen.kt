@@ -396,14 +396,18 @@ fun SettingsTab(
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
+                    val thresholdText = when (settings.temperatureUnit) {
+                        TemperatureUnit.CELSIUS -> String.format(java.util.Locale.US, "%.0f°C", settings.highTempThresholdCelsius)
+                        TemperatureUnit.FAHRENHEIT -> String.format(java.util.Locale.US, "%.1f°F", (settings.highTempThresholdCelsius * 9f / 5f) + 32f)
+                    }
                     NothingSwitchRow(
                         icon = Icons.Rounded.Thermostat,
                         title = "Thermal Warning",
                         subtitle = if (settings.highTempAlertEnabled) {
                             if (settings.monitoringEnabled) {
-                                "Notify & flag when battery reaches 42°C / 107.6°F"
+                                "Notify & flag when battery reaches $thresholdText"
                             } else {
-                                "Flag above 42°C • Turn on Live Monitoring for alerts"
+                                "Flag above $thresholdText • Turn on Live Monitoring for alerts"
                             }
                         } else {
                             "Alert when battery temperature rises too high"
@@ -557,7 +561,7 @@ fun SettingsTab(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Android's auto-detected capacity often reflects the rated minimum (e.g. 3,785 mAh) rather than the typical spec (e.g. 3,900 mAh). Use Custom if you prefer comparing health against the typical capacity.",
+                            text = "Android's auto-detected capacity often reflects the rated minimum (e.g. 3,880 mAh) rather than the typical spec (e.g. 4,000 mAh). Use Custom if you prefer comparing health against the typical capacity.",
                             style = MaterialTheme.typography.bodySmall,
                             color = palette.textMuted,
                             modifier = Modifier.padding(10.dp)

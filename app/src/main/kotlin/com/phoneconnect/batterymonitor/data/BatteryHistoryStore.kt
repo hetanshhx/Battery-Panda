@@ -310,21 +310,30 @@ class BatteryHistoryStore(context: Context) {
         if (samplesFile.exists()) {
             val parsed = runCatching {
                 buildList {
-                    samplesFile.forEachLine(Charsets.UTF_8) { line ->
-                        if (line.isBlank()) return@forEachLine
-                        val parts = line.split('\t')
-                        if (parts.size >= 6) {
-                            add(
-                                BatterySample(
-                                    timestampMillis = parts[0].toLong(),
-                                    level = parts[1].toInt(),
-                                    temperatureCelsius = parts[2].toFloat(),
-                                    voltageVolts = parts[3].toFloat(),
-                                    currentMa = parts[4].toInt(),
-                                    isCharging = parts[5] == "1",
-                                    chargeCounterMah = parts.getOrNull(6)?.toIntOrNull()
+                    samplesFile.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                        lines.forEach { line ->
+                            if (line.isBlank()) return@forEach
+                            val t1 = line.indexOf('\t')
+                            val t2 = if (t1 >= 0) line.indexOf('\t', t1 + 1) else -1
+                            val t3 = if (t2 >= 0) line.indexOf('\t', t2 + 1) else -1
+                            val t4 = if (t3 >= 0) line.indexOf('\t', t3 + 1) else -1
+                            val t5 = if (t4 >= 0) line.indexOf('\t', t4 + 1) else -1
+                            val t6 = if (t5 >= 0) line.indexOf('\t', t5 + 1) else -1
+                            if (t5 >= 0) {
+                                val isChargingStr = if (t6 >= 0) line.substring(t5 + 1, t6) else line.substring(t5 + 1)
+                                val ccStr = if (t6 >= 0 && t6 + 1 < line.length) line.substring(t6 + 1) else null
+                                add(
+                                    BatterySample(
+                                        timestampMillis = line.substring(0, t1).toLong(),
+                                        level = line.substring(t1 + 1, t2).toInt(),
+                                        temperatureCelsius = line.substring(t2 + 1, t3).toFloat(),
+                                        voltageVolts = line.substring(t3 + 1, t4).toFloat(),
+                                        currentMa = line.substring(t4 + 1, t5).toInt(),
+                                        isCharging = isChargingStr == "1",
+                                        chargeCounterMah = ccStr?.toIntOrNull()
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }

@@ -82,8 +82,10 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -305,6 +307,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
                             selectedDayIndex = uiState.selectedUsageDayIndex,
                             samples = uiState.samples,
                             monitoringActive = uiState.settings.monitoringEnabled,
+                            temperatureUnit = uiState.settings.temperatureUnit,
                             onSelectDay = viewModel::selectUsageDay,
                             onRequestPermission = {
                                 context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
@@ -1188,16 +1191,19 @@ private fun StatsDetailDialog(
             }
         }
         StatsDetailSection.TEMPERATURE -> {
+            val minSafe = formatTemperature(15f, settings.temperatureUnit)
+            val maxSafe = formatTemperature(35f, settings.temperatureUnit)
+            val warnHigh = formatTemperature(40f, settings.temperatureUnit)
             title = "TEMPERATURE & CHEMISTRY"
-            summary = "Lithium-ion batteries perform best between 15°C and 35°C (59°F – 95°F)."
+            summary = "Lithium-ion batteries perform best between $minSafe and $maxSafe."
             accuracyNote = "Battery temperature is read from your device's internal thermistor sensor. Readings can run slightly warmer during fast charging or heavy CPU/GPU load and may lag ambient air temperature by a few minutes."
             rows = listOf(
                 "CURRENT TEMPERATURE" to tempText,
-                "SAFE RANGE" to "15°C – 35°C (59°F – 95°F)",
+                "SAFE RANGE" to "$minSafe – $maxSafe",
                 "BATTERY CHEMISTRY" to snapshot.technology
             )
             recommendations = listOf(
-                "If temperature rises above 40°C (104°F), pause intensive apps and remove thick cases while charging.",
+                "If temperature rises above $warnHigh, pause intensive apps and remove thick cases while charging.",
                 "Never leave your phone in direct sunlight or inside a parked car."
             )
         }
@@ -1711,6 +1717,7 @@ private fun BatteryUsageTab(
     selectedDayIndex: Int,
     samples: List<BatterySample>,
     monitoringActive: Boolean,
+    temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     onSelectDay: (Int) -> Unit,
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit
@@ -2000,7 +2007,7 @@ private fun BatteryUsageTab(
                                     )
                                     DetailRow(
                                         "TEMPERATURE",
-                                        String.format(Locale.US, "%.1f°C", sample.temperatureCelsius)
+                                        formatTemperature(sample.temperatureCelsius, temperatureUnit)
                                     )
                                 }
                             }
@@ -2688,7 +2695,7 @@ private fun DeviceSpecsTab(
             val osLabel = "Android ${Build.VERSION.RELEASE}"
             val patch = securityPatch
             val soc = com.phoneconnect.batterymonitor.data.DeviceCatalog.lookupSocName(context, rawSoc)
-            val cpuSub = "$cores Cores • $arch"
+            val cpuSub = "$cores Cores"
             val dualCellHintText = dualCellHint?.note
             val gpu = gpuName
             val ramSpec = ramInfo[0]
@@ -2770,7 +2777,7 @@ private fun DeviceSpecsTab(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     NothingMetricTile(
-                        icon = Icons.Rounded.Bolt,
+                        icon = Icons.Rounded.Speed,
                         label = "PROCESSOR",
                         value = hardware.soc.removePrefix("Qualcomm ").removePrefix("Samsung "),
                         detail = hardware.cpuSub,
@@ -2778,7 +2785,7 @@ private fun DeviceSpecsTab(
                         modifier = Modifier.weight(1f)
                     )
                     NothingMetricTile(
-                        icon = Icons.Rounded.Tune,
+                        icon = Icons.Rounded.ViewInAr,
                         label = "GRAPHICS",
                         value = hardware.gpu,
                         detail = "OpenGL ES",

@@ -220,6 +220,11 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".monitor.ServiceRestartReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <activity
             android:name=".widget.WidgetConfigActivity"
             android:exported="true">

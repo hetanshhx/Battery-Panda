@@ -141,8 +141,8 @@ class BatteryMonitorService : Service() {
                 )
                 DevDiagnostics.flushNow(this)
             }
-            val restartIntent = Intent(applicationContext, BatteryMonitorService::class.java)
-            val pendingIntent = PendingIntent.getForegroundService(
+            val restartIntent = Intent(applicationContext, ServiceRestartReceiver::class.java)
+            val pendingIntent = PendingIntent.getBroadcast(
                 applicationContext,
                 99,
                 restartIntent,
@@ -166,6 +166,9 @@ class BatteryMonitorService : Service() {
             receiverRegistered = false
         }
         historyStore.flushSamplesNow()
+        if (historyStore.settings.value.monitoringEnabled) {
+            showResumeNotification(applicationContext)
+        }
         if (BuildConfig.DEV_DIAGNOSTICS) {
             DevDiagnostics.logEvent(this, "SERVICE_LIFECYCLE", details = mapOf("event" to "onDestroy"))
             DevDiagnostics.flushNow(this)
@@ -196,10 +199,7 @@ class BatteryMonitorService : Service() {
         )
         val manager = getSystemService(NotificationManager::class.java)
         val notification = buildNotification(snapshot)
-        val isInteractive = powerManager.isInteractive
-        // Avoid re-posting the persistent notification on 0.1°C fluctuations while screen is off.
-        val tempKey = if (isInteractive) snapshot.temperatureCelsius.toString() else snapshot.temperatureCelsius.toInt().toString()
-        val key = "${snapshot.level}|${snapshot.statusLabel}|${snapshot.plugTypeLabel}|$tempKey"
+        val key = "${snapshot.level}|${snapshot.isCharging}|${snapshot.estimatedTimeRemaining}|${snapshot.currentMa}"
         if (key != lastNotificationKey) {
             lastNotificationKey = key
             manager.notify(NOTIFICATION_ID, notification)
@@ -222,7 +222,7 @@ class BatteryMonitorService : Service() {
                     "temp" to String.format(Locale.US, "%.1f", snapshot.temperatureCelsius),
                     "gapSec" to gapSec,
                     "dualCell" to historyStore.settings.value.dualCellBattery,
-                    "screenOn" to isInteractive,
+                    "screenOn" to powerManager.isInteractive,
                     "trigger" to if (intent == null) "poll" else "broadcast"
                 )
             )
@@ -335,12 +335,13 @@ class BatteryMonitorService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val activeProfile = historyStore.settings.value.colorProfile
-        val tempText = String.format(Locale.US, "%.1f°C", snapshot.temperatureCelsius)
-        val currentText = if (snapshot.currentMa != null && snapshot.currentMa != 0) "${snapshot.currentMa} mA" else "-- mA"
-        val healthText = snapshot.healthPercent?.let { "$it% (${snapshot.healthLabel})" } ?: "Pending"
-        val title = "${snapshot.level}% • ${snapshot.statusLabel} (${snapshot.plugTypeLabel})"
-        val content = "Health: $healthText • $tempText • $currentText"
+        val currentSettings = historyStore.settings.value
+        val activeProfile = currentSettings.colorProfile
+        val currentText = if (snapshot.currentMa != null && snapshot.currentMa != 0) "${snapshot.currentMa}mA" else "--mA"
+        val stateLabel = if (snapshot.isCharging) "Charging" else "Discharging"
+        val etaText = snapshot.estimatedTimeRemaining ?: "--"
+        val title = "${snapshot.level}% • $stateLabel"
+        val content = "ETA: $etaText • Rate: $currentText"
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(activeProfile.foregroundDrawableRes())
@@ -428,7 +429,6 @@ class BatteryMonitorService : Service() {
                 context.startForegroundService(intent)
                 true
             } catch (t: Throwable) {
-                BatteryHistoryStore.getInstance(context).setMonitoringEnabled(false)
                 if (BuildConfig.DEV_DIAGNOSTICS) {
                     DevDiagnostics.logEvent(
                         context,

@@ -114,12 +114,12 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
         if (historyStore.settings.value.monitoringEnabled &&
             !BatteryMonitorService.isServiceActive(app)
         ) {
-            historyStore.setMonitoringEnabled(false)
+            val started = BatteryMonitorService.start(app)
             if (BuildConfig.DEV_DIAGNOSTICS) {
                 DevDiagnostics.logEvent(
                     app,
                     "SERVICE_LIFECYCLE",
-                    details = mapOf("event" to "reconciled_stopped_externally")
+                    details = mapOf("event" to if (started) "auto_started_on_launch" else "auto_start_failed")
                 )
             }
         }
