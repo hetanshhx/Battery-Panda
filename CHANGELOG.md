@@ -8,7 +8,7 @@ All notable changes to **Battery Panda** will be documented in this file.
 - Auto-starts **Live Monitoring** on app launch when the toggle is enabled and improved startup sample loading speed
 - Updated the **Live Monitoring** notification to show **Charging/Discharging**, **ETA**, and live **Rate**
 - Enforced consistent Celsius/Fahrenheit unit display across the entire app, Settings, and notifications
-- Refined the app icon (thunder-bolt eye with balanced proportions) and updated **Device** tab icons
+- Refined the app icon and updated **Device** tab icons
 
 ### Fixed
 - Added a **"Live Monitoring Stopped — Tap to resume"** notification fallback whenever background monitoring stops unexpectedly
