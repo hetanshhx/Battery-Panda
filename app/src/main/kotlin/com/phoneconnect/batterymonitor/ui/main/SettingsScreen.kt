@@ -269,7 +269,7 @@ fun SettingsTab(
                         icon = Icons.Rounded.Sensors,
                         title = "Live Monitoring",
                         subtitle = if (settings.monitoringEnabled) {
-                            "Active • Tracks live current, wattage, ETA & sessions"
+                            "Active • Tracks live draw, wattage, time left & sessions"
                         } else {
                             "Disabled • Live monitoring stats are paused"
                         },
@@ -572,7 +572,7 @@ fun SettingsTab(
                     NothingSwitchRow(
                         icon = Icons.Rounded.BatteryChargingFull,
                         title = "Dual-Cell Battery (2x)",
-                        subtitle = "Doubles current (mA) and charge counter (mAh) for phones with 2-cell fast-charging batteries",
+                        subtitle = "Doubles draw (mA) and charge counter (mAh) for phones with 2-cell fast-charging batteries",
                         checked = settings.dualCellBattery,
                         onCheckedChange = onSetDualCellBattery
                     )
@@ -637,7 +637,7 @@ fun SettingsTab(
                     SettingsActionRow(
                         icon = Icons.Rounded.Calculate,
                         title = "TELEMETRY CALCULATION",
-                        subtitle = "Health, power, ETA & app drain",
+                        subtitle = "Battery health, power, time left & app drain",
                         trailingIcon = Icons.Rounded.ChevronRight,
                         onClick = { showMethodologyDialog = true }
                     )
@@ -855,7 +855,7 @@ private fun OpenSourceAboutDialog(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "A free, 100% offline Android battery monitor built with Kotlin and Jetpack Compose.",
+                    text = "A free, offline Android battery monitor built with Kotlin and Jetpack Compose.",
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textMuted
                 )
@@ -958,12 +958,12 @@ private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     MethodologyBlock(
-                        title = "1. BATTERY HEALTH % & DUAL-CELL",
-                        body = "Measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, Estimated Full Capacity = (Delta mAh / Delta %) × 100, compared to your Design Capacity (recording one refined estimate per session). When Dual-Cell (2x) is enabled, current, charge-counter, and auto-detected design capacity are doubled to reflect both cells."
+                        title = "1. BATTERY HEALTH & DUAL-CELL",
+                        body = "Measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, Estimated Full Capacity = (Delta mAh / Delta %) × 100, compared to your Design Capacity (recording one refined estimate per session). When Dual-Cell (2x) is enabled, draw, charge-counter, and auto-detected design capacity are doubled to reflect both cells."
                     )
                     MethodologyBlock(
-                        title = "2. LIVE POWER, RATE & ETA",
-                        body = "Active when Live Monitoring is ON. Samples average current (mA) and voltage (V). Power = |Current(A)| × Voltage(V). Charging ETA uses Android's fuel-gauge estimate or session rate with >80% CV taper; discharging ETA blends your current session with your 72-hour usage pattern."
+                        title = "2. LIVE POWER, RATE & TIME LEFT",
+                        body = "Active when Live Monitoring is ON. Blends average and instantaneous draw (mA) with voltage (V) for Power = |Draw(A)| × Voltage(V). Time to Full uses Android's fuel-gauge estimate or ccMah session rate with >80% CV taper; Time Left blends your current ccMah session with your 24-hour circadian and screen-on/off usage pattern."
                     )
                     MethodologyBlock(
                         title = "3. BATTERY CYCLES",

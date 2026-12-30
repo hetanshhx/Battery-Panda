@@ -2,22 +2,30 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [2.0.5] - 2026-12-30
+
+### Changed
+- Improved **Time Left** accuracy using your 24-hour usage pattern and screen-on/off activity
+- Improved charging/discharging **Rate** and smoothed live **Draw** readings
+- Upgraded the **Live Monitoring** notification with an expandable view (`● LIVE` indicator, auto-repost if dismissed) and a direct **Start** button when monitoring stops
+- Standardized UI terminology and formatting across the app and widgets
+
 ## [2.0.4] - 2026-12-26
 
 ### Changed
 - Auto-starts **Live Monitoring** on app launch when the toggle is enabled and improved startup sample loading speed
-- Updated the **Live Monitoring** notification to show **Charging/Discharging**, **ETA**, and live **Rate**
+- Updated the **Live Monitoring** notification to show **Charging/Discharging**, **Time to Full / Time Left**, and live **Draw** (`mA`)
 - Enforced consistent Celsius/Fahrenheit unit display across the entire app, Settings, and notifications
 - Refined the app icon and updated **Device** tab icons
 
 ### Fixed
-- Added a **"Live Monitoring Stopped — Tap to resume"** notification fallback whenever background monitoring stops unexpectedly
+- Added a **"Live Monitoring Stopped — Tap to resume"** notification fallback whenever Live Monitoring stops unexpectedly
 
 ## [2.0.3] - 2026-12-25
 
 ### Changed
-- Improved charging and discharging ETA accuracy using Android's fuel-gauge estimate, CV taper modeling, and 72-hour usage pattern blending
-- Smoothed live current and wattage readings using `CURRENT_AVERAGE` where available
+- Improved **Time to Full** and **Time Left** accuracy using Android's fuel-gauge estimate, CV taper modeling, and 72-hour usage pattern blending
+- Smoothed live **Draw** and wattage readings using `CURRENT_AVERAGE` where available
 - Optimized background sample storage for faster, lighter disk flushes
 - Refreshed the bundled offline device catalog (`24,455` Android 8+ models) and shortened GPU names
 - UI polish across Settings (Custom Design Capacity confirmation) and Battery Health accuracy notes

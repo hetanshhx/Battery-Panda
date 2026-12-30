@@ -663,7 +663,7 @@ private fun OverallBatteryStatsTab(
                 ) {
                     NothingMetricTile(
                         icon = Icons.Rounded.HealthAndSafety,
-                        label = "BATTERY HEALTH",
+                        label = "HEALTH",
                         value = healthValue,
                         detail = healthDetail,
                         accentHighlight = !snapshot.isHealthy,
@@ -673,7 +673,7 @@ private fun OverallBatteryStatsTab(
                     )
                     NothingMetricTile(
                         icon = Icons.Rounded.Bolt,
-                        label = if (snapshot.isCharging) "CHARGING" else "DISCHARGING",
+                        label = "DRAW",
                         value = if (monitoringOn && snapshot.currentMa != null) {
                             "${snapshot.currentMa} mA"
                         } else {
@@ -702,7 +702,7 @@ private fun OverallBatteryStatsTab(
                     val combinedCycles = (snapshot.cycleCount?.takeIf { it > 0 } ?: 0).toFloat() + snapshot.trackedCycles
                     NothingMetricTile(
                         icon = Icons.Rounded.Replay,
-                        label = "BATTERY CYCLES",
+                        label = "CYCLES",
                         value = String.format(Locale.US, "%.2f Cycles", combinedCycles),
                         detail = "${snapshot.sessionCount} tracked sessions",
                         onClick = { activeDetailSection = StatsDetailSection.CYCLES_CAPACITY },
@@ -1127,7 +1127,9 @@ private fun StatsDetailDialog(
                 add("POWER SOURCE" to snapshot.plugTypeLabel)
                 add("BATTERY LEVEL" to "${snapshot.level}%")
                 add("VOLTAGE" to voltageText)
-                snapshot.estimatedTimeRemaining?.let { add("ESTIMATED TIME" to it) }
+                snapshot.estimatedTimeRemaining?.let {
+                    add((if (snapshot.isCharging) "TIME TO FULL" else "TIME LEFT") to it)
+                }
             }
             recommendations = listOf(
                 "For daily use, keeping charge between 20% and 80% reduces long-term battery aging.",
@@ -1141,7 +1143,7 @@ private fun StatsDetailDialog(
             accuracyNote = "Battery Health % is estimated from your logged 10%+ charge or discharge sessions. Early readings may fluctuate until 3–5 sessions are recorded; enable Dual-Cell (2x) in Settings if health reads ~50% on fast-charging phones."
             rows = listOf(
                 "CONDITION" to snapshot.healthLabel,
-                "HEALTH SCORE" to (snapshot.healthPercent?.let { "$it%" } ?: "Calculating..."),
+                "BATTERY HEALTH" to (snapshot.healthPercent?.let { "$it%" } ?: "Calculating..."),
                 "MEASURED CAPACITY" to (snapshot.estimatedFullCapacityMah?.let { "$it mAh" } ?: "Needs a 10%+ session"),
                 "DESIGN CAPACITY" to "${snapshot.designCapacityMah} mAh",
                 "CALIBRATION SESSIONS" to "${snapshot.sessionCount}"
@@ -1159,18 +1161,18 @@ private fun StatsDetailDialog(
             }
         }
         StatsDetailSection.LIVE_DRAW -> {
-            title = "CHARGING & DISCHARGING"
-            accuracyNote = "Rate and ETA are estimated from recent logged samples and live current; brief power spikes or screen-on/off transitions can cause short-term fluctuations."
+            title = "REAL-TIME DRAW"
+            accuracyNote = "Rate and Time to Full / Time Left are estimated from recent logged samples and live draw; brief power spikes or screen-on/off transitions can cause short-term fluctuations."
             summary = if (snapshot.isCharging) {
                 "Shows real-time electrical power flowing into your battery from the ${snapshot.plugTypeLabel} source."
             } else {
-                "Shows real-time electrical current and wattage being used by your phone."
+                "Shows real-time electrical draw and wattage being used by your phone."
             }
             val rateLabel = if (snapshot.isCharging) "CHARGING RATE" else "DISCHARGE RATE"
-            val timeLabel = if (snapshot.isCharging) "TIME TO FULL" else "EST. TIME LEFT"
+            val timeLabel = if (snapshot.isCharging) "TIME TO FULL" else "TIME LEFT"
             rows = listOf(
                 "POWER SOURCE" to snapshot.plugTypeLabel,
-                "CURRENT" to currentText,
+                "DRAW" to currentText,
                 "POWER" to powerText,
                 "VOLTAGE" to voltageText,
                 rateLabel to (snapshot.drainRatePercentPerHour?.let {
@@ -1208,9 +1210,9 @@ private fun StatsDetailDialog(
             )
         }
         StatsDetailSection.CYCLES_CAPACITY -> {
-            title = "BATTERY CHARGE & DISCHARGE CYCLES"
+            title = "CHARGE & DISCHARGE CYCLES"
             summary = "Combines Android's hardware cycle counter (when available) with cycles tracked from Battery Panda's logs."
-            accuracyNote = "App-tracked cycles are calculated from discharge % recorded while Background Monitor is active. Only logged discharge segments are counted."
+            accuracyNote = "App-tracked cycles are calculated from discharge % recorded while Live Monitoring is active. Only logged discharge segments are counted."
             val hwCycles = snapshot.cycleCount?.takeIf { it > 0 } ?: 0
             val combinedCycles = hwCycles.toFloat() + snapshot.trackedCycles
             rows = listOf(
@@ -1218,7 +1220,7 @@ private fun StatsDetailDialog(
                 "HARDWARE CYCLES (ANDROID)" to (if (hwCycles > 0) "$hwCycles Cycles" else "Not reported / 0"),
                 "APP-TRACKED CYCLES" to String.format(Locale.US, "%.2f Cycles", snapshot.trackedCycles),
                 "TRACKED SESSIONS" to "${snapshot.sessionCount} (10%+ sessions)",
-                "REMAINING CHARGE" to (snapshot.chargeCounterMah?.let { "$it mAh" } ?: "Unavailable")
+                "REMAINING CAPACITY" to (snapshot.chargeCounterMah?.let { "$it mAh" } ?: "Unavailable")
             )
             recommendations = listOf(
                 "Shallow top-ups (e.g., 30% to 80%) cause less wear than full 0% to 100% cycles.",
@@ -2002,7 +2004,7 @@ private fun BatteryUsageTab(
                                         "${sample.level}% (${if (sample.isCharging) "Charging" else "Discharging"})"
                                     )
                                     DetailRow(
-                                        "CURRENT & VOLTAGE",
+                                        "DRAW & VOLTAGE",
                                         "${sample.currentMa} mA • ${String.format(Locale.US, "%.2f V", sample.voltageVolts)}"
                                     )
                                     DetailRow(
@@ -2459,8 +2461,8 @@ private fun FirstLaunchOnboardingDialog(
                 ) {
                     SetupStepCard(
                         step = "01",
-                        title = "BACKGROUND MONITORING",
-                        description = "Collects live current (mA), wattage, and charge/discharge sessions. Health % stays PENDING until a >=10% session is recorded.",
+                        title = "LIVE MONITORING",
+                        description = "Collects live draw (mA), wattage, and charge/discharge sessions. Battery Health % stays PENDING until a >=10% session is recorded.",
                         actionLabel = null,
                         completed = false,
                         onAction = {}
@@ -2894,11 +2896,13 @@ private fun DeviceSpecsTab(
         }
 
         item {
-            NothingCard {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = palette.elevatedCard,
+                border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
                     Text(
                         text = "ACCURACY NOTE",
                         style = MaterialTheme.typography.labelSmall,
@@ -2906,9 +2910,10 @@ private fun DeviceSpecsTab(
                         fontWeight = FontWeight.Bold,
                         color = palette.accent
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = buildString {
-                            append("In order to maintain Battery Panda's 100% offline policy with zero internet permissions, hardware specs are read live from Android system APIs and device/chip codes are translated using a bundled offline catalog. Newly released devices not yet in the offline catalog fall back to their raw system model or chip code.")
+                            append("In order to maintain Battery Panda's offline policy with zero internet permissions, hardware specs are read live from Android system APIs and device/chip codes are translated using a bundled offline catalog. Newly released devices not yet in the offline catalog fall back to their raw system model or chip code.")
                             if (hardware.dualCellHintText != null && !settings.dualCellBattery) {
                                 append("\n\nTip: ${hardware.dualCellHintText} Enable Dual-Cell (2x) in Settings if battery capacity reads ~50%.")
                             }

@@ -102,7 +102,8 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
                     voltageVolts = initial.voltageVolts,
                     currentMa = initial.currentMa ?: 0,
                     isCharging = initial.isCharging,
-                    chargeCounterMah = initial.chargeCounterMah
+                    chargeCounterMah = initial.chargeCounterMah,
+                    screenOn = true
                 )
             )
         }

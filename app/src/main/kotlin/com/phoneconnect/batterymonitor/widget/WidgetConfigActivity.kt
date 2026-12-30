@@ -195,7 +195,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         Text(
-                                            text = "Display secondary stats like voltage, current, or estimated drain",
+                                            text = "Display secondary stats like voltage, draw, or estimated drain",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = palette.textMuted
                                         )

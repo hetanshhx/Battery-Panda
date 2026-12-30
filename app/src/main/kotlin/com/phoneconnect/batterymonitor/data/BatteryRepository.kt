@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
+import java.util.Calendar
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -25,6 +27,7 @@ class BatteryRepository(
 ) {
     private val appContext = context.applicationContext
     private val batteryManager = appContext.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+    private val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
     private val detectedDesignCapacityMah: Int by lazy { detectDesignCapacityMah() }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -163,11 +166,13 @@ class BatteryRepository(
             }
             val avgMa = toMa(avgRaw)
             val nowMa = toMa(nowRaw)
-            // Prefer smoothed CURRENT_AVERAGE when non-zero and directionally consistent with CURRENT_NOW.
-            val parsedMa = if (avgMa != 0 && (nowMa == 0 || (avgMa > 0) == (nowMa > 0))) {
-                avgMa
-            } else {
-                nowMa
+            // Blend smoothed CURRENT_AVERAGE with CURRENT_NOW when directionally consistent,
+            // falling back immediately to CURRENT_NOW on plug/unplug transitions.
+            val parsedMa = when {
+                avgMa != 0 && nowMa != 0 && (avgMa > 0) == (nowMa > 0) ->
+                    (avgMa * 0.7f + nowMa * 0.3f).roundToInt()
+                avgMa != 0 && ((avgMa > 0) == isCharging || nowMa == 0) -> avgMa
+                else -> nowMa
             }
             liveCurrentMa = parsedMa
             livePowerWatts = abs(parsedMa / 1000f) * voltageVolts
@@ -235,9 +240,9 @@ class BatteryRepository(
     /**
      * Estimates charging/discharging rate and ETA using:
      * - Charging: Android fuel-gauge computeChargeTimeRemaining() (API 28+) when available,
-     *   falling back to the current contiguous charge session + live current with >80% CV taper.
-     * - Discharging: Blends the current contiguous discharge session with the user's recent
-     *   72-hour discharge usage pattern and live current.
+     *   falling back to the current contiguous charge session (ccMah-aware) + live current with >80% CV taper.
+     * - Discharging: Blends the current contiguous discharge session (ccMah-aware) with a
+     *   72-hour circadian (24h time-of-day) + screen-on/off usage pattern.
      */
     private fun estimateDrainAndEta(
         level: Int,
@@ -252,27 +257,23 @@ class BatteryRepository(
 
         val allSamples = historyStore.samples.value
         val now = System.currentTimeMillis()
+        val safeCapacity = capacityMah.coerceAtLeast(1000).toFloat()
         val instantRate = if (abs(liveCurrentMa) >= 20) {
-            ((abs(liveCurrentMa).toFloat() / capacityMah.coerceAtLeast(1000)) * 100f)
+            ((abs(liveCurrentMa).toFloat() / safeCapacity) * 100f)
                 .takeIf { it >= 0.2f }
         } else {
             null
         }
 
         if (isCharging) {
-            // Contiguous current charging session rate
             val currentSession = allSamples.takeLastWhile { it.isCharging }
-            var sessionRate: Float? = null
-            if (currentSession.size >= 3) {
-                val first = currentSession.first()
-                val last = currentSession.last()
-                val elapsedHours = (last.timestampMillis - first.timestampMillis) / 3_600_000f
-                val deltaLevel = last.level - first.level
-                if (elapsedHours >= 0.05f && deltaLevel > 0) {
-                    val observed = deltaLevel / elapsedHours
-                    if (observed in 1f..250f) sessionRate = observed
-                }
-            }
+            val sessionRate = computeSessionRatePercentPerHour(
+                session = currentSession,
+                isCharging = true,
+                capacityMah = safeCapacity,
+                minHours = 0.05f,
+                validRange = 1f..250f
+            )
 
             // Prefer Android's fuel-gauge CC/CV-aware estimate on API 28+ when available
             val osChargeMs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -300,56 +301,167 @@ class BatteryRepository(
             return resolvedRate to formatEtaMinutes((etaHours * 60f).roundToInt())
         }
 
-        // Discharging: combine current contiguous session + 72h historical usage pattern + live current
+        // Discharging: combine current contiguous session (ccMah-aware) + 72h circadian & screenOn pattern
         val currentSession = allSamples.takeLastWhile { !it.isCharging }
-        var sessionRate: Float? = null
-        if (currentSession.size >= 3) {
-            val first = currentSession.first()
-            val last = currentSession.last()
-            val elapsedHours = (last.timestampMillis - first.timestampMillis) / 3_600_000f
-            val deltaLevel = first.level - last.level
-            if (elapsedHours >= 0.08f && deltaLevel > 0) {
-                val observed = deltaLevel / elapsedHours
-                if (observed in 0.2f..80f) sessionRate = observed
-            }
+        val sessionRate = computeSessionRatePercentPerHour(
+            session = currentSession,
+            isCharging = false,
+            capacityMah = safeCapacity,
+            minHours = 0.08f,
+            validRange = 0.2f..80f
+        )
+
+        val circadianEtaHours = estimateCircadianDischargeEtaHours(
+            samples = allSamples,
+            sinceMillis = now - 72L * 3_600_000L,
+            nowMillis = now,
+            remainingLevelPct = level.coerceAtLeast(0).toFloat(),
+            capacityMah = safeCapacity,
+            sessionRate = sessionRate,
+            isScreenOnNow = powerManager.isInteractive
+        )
+        if (circadianEtaHours != null && circadianEtaHours > 0f) {
+            val effectiveRate = if (level > 0) (level / circadianEtaHours) else (sessionRate ?: instantRate)
+            return effectiveRate to formatEtaMinutes((circadianEtaHours * 60f).roundToInt())
         }
 
-        val patternRate = computeHistoricalDischargeRate(allSamples, now - 72L * 3_600_000L)
-
-        val resolvedRate = when {
-            sessionRate != null && patternRate != null -> (sessionRate * 0.55f + patternRate * 0.45f)
-            patternRate != null && instantRate != null -> (patternRate * 0.65f + instantRate * 0.35f)
+        val fallbackRate = when {
+            sessionRate != null && instantRate != null -> (sessionRate * 0.65f + instantRate * 0.35f)
             sessionRate != null -> sessionRate
-            patternRate != null -> patternRate
             else -> instantRate
         } ?: return null to null
 
-        val etaHours = level.coerceAtLeast(0) / resolvedRate
-        return resolvedRate to formatEtaMinutes((etaHours * 60f).roundToInt())
+        val etaHours = level.coerceAtLeast(0) / fallbackRate
+        return fallbackRate to formatEtaMinutes((etaHours * 60f).roundToInt())
     }
 
-    private fun computeHistoricalDischargeRate(
-        samples: List<BatterySample>,
-        sinceMillis: Long
+    private fun computeSessionRatePercentPerHour(
+        session: List<BatterySample>,
+        isCharging: Boolean,
+        capacityMah: Float,
+        minHours: Float,
+        validRange: ClosedFloatingPointRange<Float>
     ): Float? {
-        if (samples.size < 6) return null
-        var totalDrop = 0f
+        if (session.size < 3) return null
+        val first = session.first()
+        val last = session.last()
+        val elapsedHours = (last.timestampMillis - first.timestampMillis) / 3_600_000f
+        if (elapsedHours < minHours) return null
+
+        val firstCc = first.chargeCounterMah
+        val lastCc = last.chargeCounterMah
+        if (firstCc != null && lastCc != null && firstCc > 0 && lastCc > 0) {
+            val deltaMah = if (isCharging) (lastCc - firstCc) else (firstCc - lastCc)
+            if (deltaMah >= 10) {
+                val observed = ((deltaMah / capacityMah) * 100f) / elapsedHours
+                if (observed in validRange) return observed
+            }
+        }
+
+        val deltaLevel = if (isCharging) (last.level - first.level) else (first.level - last.level)
+        if (deltaLevel <= 0) return null
+        val observed = deltaLevel / elapsedHours
+        return observed.takeIf { it in validRange }
+    }
+
+    private fun estimateCircadianDischargeEtaHours(
+        samples: List<BatterySample>,
+        sinceMillis: Long,
+        nowMillis: Long,
+        remainingLevelPct: Float,
+        capacityMah: Float,
+        sessionRate: Float?,
+        isScreenOnNow: Boolean
+    ): Float? {
+        if (samples.size < 6 || remainingLevelPct <= 0f) return null
+
+        val hourlyPct = FloatArray(24)
+        val hourlyHours = FloatArray(24)
+        var totalPct = 0f
         var totalHours = 0f
+        var activePct = 0f
+        var activeHours = 0f
+        var standbyPct = 0f
+        var standbyHours = 0f
+        val cal = Calendar.getInstance()
+
         for (i in 1 until samples.size) {
             val prev = samples[i - 1]
             val curr = samples[i]
             if (curr.timestampMillis < sinceMillis) continue
             if (prev.isCharging || curr.isCharging) continue
             val dtMs = curr.timestampMillis - prev.timestampMillis
-            // Ignore huge gaps (> 2h) where monitoring was paused/stopped
             if (dtMs <= 0L || dtMs > 7_200_000L) continue
-            val drop = (prev.level - curr.level).coerceAtLeast(0)
-            totalDrop += drop
-            totalHours += dtMs / 3_600_000f
+            val hours = dtMs / 3_600_000f
+
+            val prevCc = prev.chargeCounterMah
+            val currCc = curr.chargeCounterMah
+            val dropPct = if (prevCc != null && currCc != null && prevCc > 0 && currCc > 0) {
+                ((prevCc - currCc).coerceAtLeast(0) / capacityMah) * 100f
+            } else {
+                (prev.level - curr.level).coerceAtLeast(0).toFloat()
+            }
+
+            cal.timeInMillis = curr.timestampMillis
+            val hour = cal.get(Calendar.HOUR_OF_DAY)
+            hourlyPct[hour] += dropPct
+            hourlyHours[hour] += hours
+            totalPct += dropPct
+            totalHours += hours
+
+            when (curr.screenOn) {
+                true -> {
+                    activePct += dropPct
+                    activeHours += hours
+                }
+                false -> {
+                    standbyPct += dropPct
+                    standbyHours += hours
+                }
+                null -> Unit
+            }
         }
-        if (totalHours < 0.5f || totalDrop < 3f) return null
-        val rate = totalDrop / totalHours
-        return rate.takeIf { it in 0.3f..60f }
+
+        if (totalHours < 0.5f || totalPct < 1.5f) return null
+        val globalRate = (totalPct / totalHours).coerceIn(0.3f, 60f)
+        val activeRate = if (activeHours >= 0.3f && activePct > 0.5f) (activePct / activeHours).coerceIn(0.3f, 60f) else null
+        val standbyRate = if (standbyHours >= 0.3f && standbyPct > 0.2f) (standbyPct / standbyHours).coerceIn(0.2f, 30f) else null
+
+        cal.timeInMillis = nowMillis
+        val startHour = cal.get(Calendar.HOUR_OF_DAY)
+        var remaining = remainingLevelPct
+        var elapsedHours = 0f
+
+        for (step in 0 until 72) {
+            val bucket = (startHour + step) % 24
+            var bucketRate = if (hourlyHours[bucket] >= 0.3f) {
+                (hourlyPct[bucket] / hourlyHours[bucket]).coerceIn(0.3f, 60f)
+            } else {
+                globalRate
+            }
+
+            if (step == 0) {
+                val stateRate = if (isScreenOnNow) activeRate else standbyRate
+                if (stateRate != null) {
+                    bucketRate = bucketRate * 0.7f + stateRate * 0.3f
+                }
+            }
+
+            val effRate = if (sessionRate != null) {
+                val sessionWeight = if (step < 2) 0.55f else 0.25f
+                sessionRate * sessionWeight + bucketRate * (1f - sessionWeight)
+            } else {
+                bucketRate
+            }.coerceAtLeast(0.3f)
+
+            if (remaining <= effRate) {
+                elapsedHours += remaining / effRate
+                return elapsedHours
+            }
+            remaining -= effRate
+            elapsedHours += 1f
+        }
+        return elapsedHours
     }
 
     private fun formatEtaMinutes(rawMinutes: Int): String {

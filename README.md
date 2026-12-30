@@ -1,6 +1,6 @@
 # Battery Panda
 
-A free, open-source, 100% offline Android battery monitoring app built with Kotlin and Jetpack Compose (`com.batterypanda.app`).
+A free, open-source, offline Android battery monitoring app built with Kotlin and Jetpack Compose (`com.batterypanda.app`).
 
 [![Android CI](https://github.com/hetanshhx/Battery-Panda/actions/workflows/ci.yml/badge.svg)](https://github.com/hetanshhx/Battery-Panda/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/hetanshhx/Battery-Panda)](https://github.com/hetanshhx/Battery-Panda/releases/latest)
@@ -17,12 +17,12 @@ A free, open-source, 100% offline Android battery monitoring app built with Kotl
 
 ## Features
 
-- **Overview:** Live battery level, charging/discharging current and wattage, voltage, temperature, battery health %, combined hardware + app-tracked battery cycles, auto-cycling **Real-Time Recommendations**, and a **Session Telemetry Log** graph.
+- **Overview:** Live battery level, charging/discharging draw and wattage, voltage, temperature, **Battery Health**, combined hardware + app-tracked battery cycles, auto-cycling **Real-Time Recommendations**, and a **Session Telemetry Log** graph.
 - **Usage (7-Day History):** Daily screen-on time, wake-ups, Wi-Fi/Mobile data usage, per-app estimated battery percentage with **Battery Options & Tips**, and an expandable interactive **Daily Timeline** (`All / Charging / Discharging`).
 - **Device:** Hardware and software specifications (device model, Android version, security patch, Processor, Graphics/GPU, Display, Battery, Internal Storage, and Memory RAM) read from Android system APIs and translated via a bundled offline device and SoC catalog.
 - **Home-Screen Widgets:** Customizable **Compact**, **Overview**, and **Daily Usage** widgets with theme/colour profile options, dot-matrix battery indicator, and trend graphs.
 - **Alerts & Battery Modes:** Configurable **Charge Level Alarm** (`80%–100%`), **Thermal Warning**, custom Design Capacity override, and **Dual-Cell Battery (2x)** mode for fast-charging devices.
-- **Theming & Privacy:** Light, Dark, and System theme modes with 12 colour profiles and matching adaptive launcher icons—100% offline, no ads, no analytics, and zero internet permission.
+- **Theming & Privacy:** Light, Dark, and System theme modes with 12 colour profiles and matching adaptive launcher icons—offline, no ads, no analytics, and zero internet permission.
 
 ## Permissions
 

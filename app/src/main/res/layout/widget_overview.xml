@@ -60,7 +60,7 @@
             android:fontFamily="monospace"
             android:gravity="end"
             android:maxLines="2"
-            android:text="ETA: 7h 30m\n-420 mA • 1.7 W"
+            android:text="Time Left: 7h 30m\n-420 mA • 1.7 W"
             android:textColor="#8A8A96"
             android:textSize="11sp" />
     </LinearLayout>

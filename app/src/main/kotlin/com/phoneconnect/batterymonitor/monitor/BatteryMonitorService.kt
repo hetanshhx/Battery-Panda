@@ -85,6 +85,15 @@ class BatteryMonitorService : Service() {
             return START_NOT_STICKY
         }
 
+        if (intent?.action == ACTION_REPOST_NOTIFICATION) {
+            if (!historyStore.settings.value.monitoringEnabled) {
+                isRunning = false
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            lastNotificationKey = ""
+        }
+
         isRunning = true
         historyStore.setMonitoringEnabled(true)
         getSystemService(NotificationManager::class.java).cancel(RESUME_NOTIFICATION_ID)
@@ -194,12 +203,17 @@ class BatteryMonitorService : Service() {
                 voltageVolts = snapshot.voltageVolts,
                 currentMa = snapshot.currentMa ?: 0,
                 isCharging = snapshot.isCharging,
-                chargeCounterMah = snapshot.chargeCounterMah
+                chargeCounterMah = snapshot.chargeCounterMah,
+                screenOn = powerManager.isInteractive
             )
         )
         val manager = getSystemService(NotificationManager::class.java)
         val notification = buildNotification(snapshot)
-        val key = "${snapshot.level}|${snapshot.isCharging}|${snapshot.estimatedTimeRemaining}|${snapshot.currentMa}"
+        val tempKey = String.format(Locale.US, "%.1f", snapshot.temperatureCelsius)
+        val wattsKey = snapshot.powerWatts?.let { String.format(Locale.US, "%.1f", it) } ?: ""
+        val rateKey = snapshot.drainRatePercentPerHour?.let { String.format(Locale.US, "%.1f", it) } ?: ""
+        val voltKey = String.format(Locale.US, "%.2f", snapshot.voltageVolts)
+        val key = "${snapshot.level}|${snapshot.isCharging}|${snapshot.estimatedTimeRemaining}|${snapshot.currentMa}|$tempKey|$wattsKey|$rateKey|$voltKey|${snapshot.plugTypeLabel}"
         if (key != lastNotificationKey) {
             lastNotificationKey = key
             manager.notify(NOTIFICATION_ID, notification)
@@ -335,21 +349,54 @@ class BatteryMonitorService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val repostIntent = Intent(this, BatteryMonitorService::class.java).apply {
+            action = ACTION_REPOST_NOTIFICATION
+        }
+        val repostPendingIntent = PendingIntent.getService(
+            this,
+            4,
+            repostIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val currentSettings = historyStore.settings.value
         val activeProfile = currentSettings.colorProfile
+        val tempText = if (currentSettings.temperatureUnit == com.phoneconnect.batterymonitor.data.TemperatureUnit.FAHRENHEIT) {
+            String.format(Locale.US, "%.1f°F", (snapshot.temperatureCelsius * 9f / 5f) + 32f)
+        } else {
+            String.format(Locale.US, "%.1f°C", snapshot.temperatureCelsius)
+        }
         val currentText = if (snapshot.currentMa != null && snapshot.currentMa != 0) "${snapshot.currentMa}mA" else "--mA"
+        val powerText = snapshot.powerWatts?.takeIf { it > 0.05f }?.let {
+            String.format(Locale.US, " (%.1fW)", it)
+        } ?: ""
+        val rateText = snapshot.drainRatePercentPerHour?.let {
+            String.format(Locale.US, "%.1f%%/hr", it)
+        } ?: "--"
+        val voltageText = String.format(Locale.US, "%.2fV", snapshot.voltageVolts)
         val stateLabel = if (snapshot.isCharging) "Charging" else "Discharging"
-        val etaText = snapshot.estimatedTimeRemaining ?: "--"
+        val timeLabel = if (snapshot.isCharging) "Time to Full" else "Time Left"
+        val timeText = snapshot.estimatedTimeRemaining ?: "--"
         val title = "${snapshot.level}% • $stateLabel"
-        val content = "ETA: $etaText • Rate: $currentText"
+        val content = "$timeLabel: $timeText • Rate: $rateText"
+
+        val expandedStyle = NotificationCompat.InboxStyle()
+            .setBigContentTitle(title)
+            .addLine("$timeLabel: $timeText • Rate: $rateText")
+            .addLine("Draw: $currentText$powerText • $voltageText")
+            .addLine("Temperature: $tempText")
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(activeProfile.foregroundDrawableRes())
             .setColor(activeProfile.darkAccentHex.toInt())
+            .setSubText("● LIVE")
             .setContentTitle(title)
             .setContentText(content)
+            .setStyle(expandedStyle)
             .setOngoing(true)
+            .setAutoCancel(false)
             .setOnlyAlertOnce(true)
+            .setDeleteIntent(repostPendingIntent)
             .setContentIntent(openPendingIntent)
             .addAction(0, "Stop", stopPendingIntent)
             .build()
@@ -359,10 +406,10 @@ class BatteryMonitorService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Battery Background Monitor",
+            "Battery Live Monitoring",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Shows live battery level, temperature, and current while monitoring"
+            description = "Shows live battery level, time remaining, and draw while Live Monitoring is active"
             setShowBadge(false)
         }
         manager.createNotificationChannel(channel)
@@ -392,7 +439,7 @@ class BatteryMonitorService : Service() {
             "Monitoring Status",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Notifies if Android pauses background monitoring so you can tap to resume"
+            description = "Notifies if Android pauses Live Monitoring so you can tap to resume"
         }
         manager.createNotificationChannel(resumeChannel)
     }
@@ -407,6 +454,7 @@ class BatteryMonitorService : Service() {
         const val THERMAL_NOTIFICATION_ID = 1003
         const val RESUME_NOTIFICATION_ID = 1004
         const val ACTION_STOP = "com.phoneconnect.batterymonitor.action.STOP_MONITOR"
+        const val ACTION_REPOST_NOTIFICATION = "com.phoneconnect.batterymonitor.action.REPOST_NOTIFICATION"
         const val EXTRA_RESUME_MONITORING = "extra_resume_monitoring"
         private const val SAMPLE_INTERVAL_MS = 60_000L
 
@@ -460,14 +508,22 @@ class BatteryMonitorService : Service() {
                 resumeIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            val startServiceIntent = Intent(context, BatteryMonitorService::class.java)
+            val startPendingIntent = PendingIntent.getForegroundService(
+                context,
+                RESUME_NOTIFICATION_ID + 1,
+                startServiceIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             val profile = BatteryHistoryStore.getInstance(context).settings.value.colorProfile
             val notification = NotificationCompat.Builder(context, RESUME_CHANNEL_ID)
                 .setSmallIcon(profile.foregroundDrawableRes())
                 .setColor(profile.darkAccentHex.toInt())
                 .setContentTitle("Live Monitoring Stopped")
-                .setContentText("Tap to resume Live Monitoring")
+                .setContentText("Tap Start to resume Live Monitoring")
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)
+                .addAction(0, "Start", startPendingIntent)
                 .build()
             runCatching { manager.notify(RESUME_NOTIFICATION_ID, notification) }
         }

@@ -319,9 +319,24 @@ class BatteryHistoryStore(context: Context) {
                             val t4 = if (t3 >= 0) line.indexOf('\t', t3 + 1) else -1
                             val t5 = if (t4 >= 0) line.indexOf('\t', t4 + 1) else -1
                             val t6 = if (t5 >= 0) line.indexOf('\t', t5 + 1) else -1
+                            val t7 = if (t6 >= 0) line.indexOf('\t', t6 + 1) else -1
                             if (t5 >= 0) {
                                 val isChargingStr = if (t6 >= 0) line.substring(t5 + 1, t6) else line.substring(t5 + 1)
-                                val ccStr = if (t6 >= 0 && t6 + 1 < line.length) line.substring(t6 + 1) else null
+                                val ccStr = when {
+                                    t6 < 0 -> null
+                                    t7 >= 0 -> line.substring(t6 + 1, t7)
+                                    t6 + 1 < line.length -> line.substring(t6 + 1)
+                                    else -> null
+                                }
+                                val screenOn = if (t7 >= 0 && t7 + 1 < line.length) {
+                                    when (line.substring(t7 + 1)) {
+                                        "1" -> true
+                                        "0" -> false
+                                        else -> null
+                                    }
+                                } else {
+                                    null
+                                }
                                 add(
                                     BatterySample(
                                         timestampMillis = line.substring(0, t1).toLong(),
@@ -330,7 +345,8 @@ class BatteryHistoryStore(context: Context) {
                                         voltageVolts = line.substring(t3 + 1, t4).toFloat(),
                                         currentMa = line.substring(t4 + 1, t5).toInt(),
                                         isCharging = isChargingStr == "1",
-                                        chargeCounterMah = ccStr?.toIntOrNull()
+                                        chargeCounterMah = ccStr?.toIntOrNull(),
+                                        screenOn = screenOn
                                     )
                                 )
                             }
@@ -379,6 +395,12 @@ class BatteryHistoryStore(context: Context) {
                 .append(if (sample.isCharging) '1' else '0').append('\t')
             if (sample.chargeCounterMah != null) {
                 sb.append(sample.chargeCounterMah)
+            }
+            sb.append('\t')
+            when (sample.screenOn) {
+                true -> sb.append('1')
+                false -> sb.append('0')
+                null -> Unit
             }
             sb.append('\n')
         }

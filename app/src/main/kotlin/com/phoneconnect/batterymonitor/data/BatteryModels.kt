@@ -113,7 +113,8 @@ data class BatterySample(
     val voltageVolts: Float,
     val currentMa: Int,
     val isCharging: Boolean,
-    val chargeCounterMah: Int? = null
+    val chargeCounterMah: Int? = null,
+    val screenOn: Boolean? = null
 )
 
 data class AppUsageItem(
