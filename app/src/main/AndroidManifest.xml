@@ -234,21 +234,33 @@
         </activity>
 
         <receiver
-            android:name=".widget.BatteryCompactWidgetProvider"
+            android:name=".widget.BatteryOverview2x1WidgetProvider"
             android:exported="true"
-            android:label="Battery Panda • Compact">
+            android:label="Battery Panda • Overview (2×1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_compact_info" />
+                android:resource="@xml/widget_overview_2x1_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BatteryOverview2x2WidgetProvider"
+            android:exported="true"
+            android:label="Battery Panda • Overview (2×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_overview_2x2_info" />
         </receiver>
 
         <receiver
             android:name=".widget.BatteryOverviewWidgetProvider"
             android:exported="true"
-            android:label="Battery Panda • Overview">
+            android:label="Battery Panda • Overview (4×2)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -258,9 +270,33 @@
         </receiver>
 
         <receiver
+            android:name=".widget.BatteryUsage2x1WidgetProvider"
+            android:exported="true"
+            android:label="Battery Panda • Usage (2×1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_usage_2x1_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BatteryUsage2x2WidgetProvider"
+            android:exported="true"
+            android:label="Battery Panda • Usage (2×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_usage_2x2_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.BatteryUsageWidgetProvider"
             android:exported="true"
-            android:label="Battery Panda • Daily Usage">
+            android:label="Battery Panda • Usage (4×2)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

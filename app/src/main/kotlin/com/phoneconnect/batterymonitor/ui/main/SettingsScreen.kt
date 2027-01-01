@@ -6,6 +6,7 @@ import com.phoneconnect.batterymonitor.BuildConfig
 import com.phoneconnect.batterymonitor.diag.DevDiagnostics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,17 +36,21 @@ import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.BrightnessAuto
-import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Timer
@@ -54,6 +58,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -70,11 +75,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -114,8 +121,19 @@ fun SettingsTab(
     var showAboutDialog by remember { mutableStateOf(false) }
     var showMethodologyDialog by remember { mutableStateOf(false) }
     var showDevDiagnosticsDialog by remember { mutableStateOf(false) }
+    var showClearConfirmDialog by remember { mutableStateOf(false) }
     var pendingRestartProfile by remember { mutableStateOf<NothingColorProfile?>(null) }
     val context = LocalContext.current
+    val logsSizeLabel = remember(context, sampleCount) {
+        val bytes = runCatching {
+            java.io.File(context.filesDir, "battery_samples.tsv").length()
+        }.getOrDefault(0L)
+        when {
+            bytes >= 1_048_576L -> String.format(java.util.Locale.US, "%.1f MB", bytes / 1_048_576f)
+            bytes >= 1_024L -> "${bytes / 1_024L} KB"
+            else -> "$bytes B"
+        }
+    }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val appVersion = remember(context) {
@@ -269,9 +287,9 @@ fun SettingsTab(
                         icon = Icons.Rounded.Sensors,
                         title = "Live Monitoring",
                         subtitle = if (settings.monitoringEnabled) {
-                            "Active • Tracks live draw, wattage, time left & sessions"
+                            "ON • Live draw, wattage, time left & sessions are tracked"
                         } else {
-                            "Disabled • Live monitoring stats are paused"
+                            "OFF • Live draw, wattage, time left & sessions are not tracked"
                         },
                         checked = settings.monitoringEnabled,
                         onCheckedChange = onToggleMonitoring
@@ -561,7 +579,7 @@ fun SettingsTab(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Android's auto-detected capacity often reflects the rated minimum (e.g. 3,880 mAh) rather than the typical spec (e.g. 4,000 mAh). Use Custom if you prefer comparing health against the typical capacity.",
+                            text = "Android's auto-detected capacity often reflects the rated minimum (e.g. 3,880 mAh) rather than the typical capacity (e.g. 4,000 mAh). Use Custom if you prefer comparing health against the typical capacity.",
                             style = MaterialTheme.typography.bodySmall,
                             color = palette.textMuted,
                             modifier = Modifier.padding(10.dp)
@@ -595,7 +613,7 @@ fun SettingsTab(
         }
 
         item {
-            NothingSectionHeader("DATA // STORAGE & ABOUT")
+            NothingSectionHeader("DATA // STORAGE")
         }
 
         item {
@@ -606,21 +624,47 @@ fun SettingsTab(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Storage,
+                                contentDescription = null,
+                                tint = palette.accent,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Text(
                                 text = "MONITORING LOGS",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontFamily = FontFamily.Monospace,
                                 color = palette.textMuted
                             )
-                            Text(
-                                text = "$sampleCount samples stored",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
                         }
+                        Text(
+                            text = "$sampleCount samples",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = FontFamily.Monospace,
+                            color = palette.accent
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Stored locally in app storage",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textMuted,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        )
                         OutlinedButton(
-                            onClick = onClearHistory,
+                            onClick = { showClearConfirmDialog = true },
+                            enabled = sampleCount > 0,
                             border = BorderStroke(1.dp, palette.hairlineBorder)
                         ) {
                             Icon(
@@ -637,16 +681,72 @@ fun SettingsTab(
                     SettingsActionRow(
                         icon = Icons.Rounded.Calculate,
                         title = "TELEMETRY CALCULATION",
-                        subtitle = "Battery health, power, time left & app drain",
+                        subtitle = "Formulas and local data sources",
                         trailingIcon = Icons.Rounded.ChevronRight,
                         onClick = { showMethodologyDialog = true }
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    if (BuildConfig.DEV_DIAGNOSTICS) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        SettingsActionRow(
+                            icon = Icons.Rounded.Build,
+                            title = "DEVELOPER OPTIONS",
+                            subtitle = "Backend CPU, flush & calculation logs",
+                            trailingIcon = Icons.Rounded.ChevronRight,
+                            onClick = { showDevDiagnosticsDialog = true }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            NothingSectionHeader("ABOUT // PROJECT")
+        }
+
+        item {
+            NothingCard {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White,
+                            border = BorderStroke(1.dp, palette.hairlineBorder),
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                        ) {
+                            Image(
+                                painter = painterResource(id = settings.colorProfile.foregroundDrawableRes()),
+                                contentDescription = "Battery Panda",
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .scale(1.25f)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "BATTERY PANDA",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "v$appVersion • By hetanshhx",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textMuted
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
                     SettingsActionRow(
                         icon = Icons.Rounded.SystemUpdate,
                         title = "CHECK FOR UPDATES",
-                        subtitle = "v$appVersion • Opens GitHub Releases",
+                        subtitle = "Opens GitHub Releases",
                         trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
                         onClick = {
                             val intent = Intent(
@@ -660,22 +760,11 @@ fun SettingsTab(
                     Spacer(modifier = Modifier.height(10.dp))
                     SettingsActionRow(
                         icon = Icons.Rounded.Info,
-                        title = "ABOUT BATTERY PANDA",
-                        subtitle = "v$appVersion • Open source (MIT)",
+                        title = "ABOUT",
+                        subtitle = "App info, license and links",
                         trailingIcon = Icons.Rounded.ChevronRight,
                         onClick = { showAboutDialog = true }
                     )
-
-                    if (BuildConfig.DEV_DIAGNOSTICS) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        SettingsActionRow(
-                            icon = Icons.Rounded.Build,
-                            title = "DEVELOPER OPTIONS",
-                            subtitle = "Backend CPU, flush & calculation logs",
-                            trailingIcon = Icons.Rounded.ChevronRight,
-                            onClick = { showDevDiagnosticsDialog = true }
-                        )
-                    }
                 }
             }
         }
@@ -701,7 +790,20 @@ fun SettingsTab(
     if (showAboutDialog) {
         OpenSourceAboutDialog(
             appVersion = appVersion,
+            colorProfile = settings.colorProfile,
             onDismiss = { showAboutDialog = false }
+        )
+    }
+
+    if (showClearConfirmDialog) {
+        ClearLogsConfirmDialog(
+            sampleCount = sampleCount,
+            logsSizeLabel = logsSizeLabel,
+            onConfirm = {
+                showClearConfirmDialog = false
+                onClearHistory()
+            },
+            onDismiss = { showClearConfirmDialog = false }
         )
     }
 
@@ -819,12 +921,11 @@ private fun IconRestartDialog(
 @Composable
 private fun OpenSourceAboutDialog(
     appVersion: String,
+    colorProfile: NothingColorProfile,
     onDismiss: () -> Unit
 ) {
     val palette = LocalNothingPalette.current
     val context = LocalContext.current
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
 
     fun openUrl(url: String) {
         runCatching {
@@ -837,29 +938,43 @@ private fun OpenSourceAboutDialog(
             Column(
                 modifier = Modifier
                     .padding(20.dp)
-                    .heightIn(max = 580.dp)
+                    .heightIn(max = 620.dp)
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White,
+                        border = BorderStroke(1.dp, palette.hairlineBorder),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                    ) {
+                        Image(
+                            painter = painterResource(id = colorProfile.foregroundDrawableRes()),
+                            contentDescription = "Battery Panda",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .scale(1.25f)
+                        )
+                    }
+                    Text(
+                        text = "BATTERY PANDA",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "BATTERY PANDA",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "v$appVersion  •  OPEN SOURCE (MIT)",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = palette.accent
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "A free, offline Android battery monitor built with Kotlin and Jetpack Compose.",
+                    text = "An offline battery monitoring app for Android.",
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textMuted
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Column(
                     modifier = Modifier
@@ -867,46 +982,60 @@ private fun OpenSourceAboutDialog(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    MethodologyBlock(
-                        title = "DEVELOPER & PACKAGE",
-                        body = "Author: Hetansh\nPackage ID: ${context.packageName}\nRepository: github.com/hetanshhx/Battery-Panda"
-                    )
-                    MethodologyBlock(
-                        title = "LICENSE (MIT)",
-                        body = "Copyright (c) 2026 Hetansh and Battery Panda Contributors.\nPermission is granted, free of charge, to use, copy, modify, and distribute this software under the MIT License."
-                    )
-                    MethodologyBlock(
-                        title = "PRIVACY & PERMISSIONS",
-                        body = "No INTERNET permission is requested. Zero ads, zero analytics, and all telemetry logs stay locally on your phone."
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda") },
-                            border = BorderStroke(1.dp, palette.hairlineBorder),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("SOURCE CODE", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = palette.textPrimary)
-                        }
-                        OutlinedButton(
-                            onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda/issues") },
-                            border = BorderStroke(1.dp, palette.hairlineBorder),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("REPORT ISSUE", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = palette.textPrimary)
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda/releases") },
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = palette.elevatedCard,
                         border = BorderStroke(1.dp, palette.hairlineBorder),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("RELEASES & CHANGELOG", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = palette.textPrimary)
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AboutMetaRow("PACKAGE", context.packageName)
+                            AboutMetaRow("VERSION", "v$appVersion")
+                            AboutMetaRow("AUTHOR", "hetanshhx")
+                            AboutMetaRow("LICENSE", "GPL-3.0")
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = palette.elevatedCard,
+                        border = BorderStroke(1.dp, palette.hairlineBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column {
+                            AboutLinkRow(
+                                icon = Icons.Rounded.Code,
+                                title = "SOURCE CODE",
+                                onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda") }
+                            )
+                            HorizontalDivider(color = palette.hairlineBorder)
+                            AboutLinkRow(
+                                icon = Icons.Rounded.Policy,
+                                title = "PRIVACY POLICY",
+                                onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda/blob/master/PRIVACY.md") }
+                            )
+                            HorizontalDivider(color = palette.hairlineBorder)
+                            AboutLinkRow(
+                                icon = Icons.Rounded.Gavel,
+                                title = "LICENSE (GPL-3.0)",
+                                onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda/blob/master/LICENSE") }
+                            )
+                            HorizontalDivider(color = palette.hairlineBorder)
+                            AboutLinkRow(
+                                icon = Icons.Rounded.SystemUpdate,
+                                title = "CHANGELOG",
+                                onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda/blob/master/CHANGELOG.md") }
+                            )
+                            HorizontalDivider(color = palette.hairlineBorder)
+                            AboutLinkRow(
+                                icon = Icons.Rounded.BugReport,
+                                title = "FEEDBACK",
+                                onClick = { openUrl("https://github.com/hetanshhx/Battery-Panda/issues") }
+                            )
+                        }
                     }
                 }
 
@@ -920,6 +1049,118 @@ private fun OpenSourceAboutDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("CLOSE", fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AboutMetaRow(label: String, value: String) {
+    val palette = LocalNothingPalette.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+            color = palette.textMuted
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            color = palette.textPrimary
+        )
+    }
+}
+
+@Composable
+private fun AboutLinkRow(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit
+) {
+    val palette = LocalNothingPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = palette.accent,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            color = palette.textPrimary,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+            contentDescription = null,
+            tint = palette.textMuted,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+@Composable
+private fun ClearLogsConfirmDialog(
+    sampleCount: Int,
+    logsSizeLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val palette = LocalNothingPalette.current
+    Dialog(onDismissRequest = onDismiss) {
+        NothingCard {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = "CLEAR MONITORING LOGS?",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "This will permanently delete $sampleCount stored samples ($logsSizeLabel) and reset your session telemetry graph.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textMuted
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        border = BorderStroke(1.dp, palette.hairlineBorder),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("CANCEL", fontFamily = FontFamily.Monospace, color = palette.textPrimary)
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = palette.accent,
+                            contentColor = palette.onAccent
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("CLEAR", fontFamily = FontFamily.Monospace)
+                    }
                 }
             }
         }
@@ -979,7 +1220,7 @@ private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
                     )
                     MethodologyBlock(
                         title = "6. LOCAL LOGGING",
-                        body = "BatteryMonitorService stores up to 2,500 timestamped samples locally on-device. No data ever leaves your phone."
+                        body = "Live Monitoring stores up to 2,500 timestamped samples (including screen-on state) locally in app storage. No data ever leaves your phone."
                     )
                     MethodologyBlock(
                         title = "7. OFFLINE DEVICE CATALOG",

@@ -19,7 +19,6 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import com.phoneconnect.batterymonitor.BuildConfig
 import com.phoneconnect.batterymonitor.MainActivity
-import com.phoneconnect.batterymonitor.R
 import com.phoneconnect.batterymonitor.data.BatteryHistoryStore
 import com.phoneconnect.batterymonitor.data.BatteryRepository
 import com.phoneconnect.batterymonitor.data.BatterySample

@@ -72,8 +72,8 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1"
         android:minHeight="34dp"
-        android:scaleType="fitXY"
-        android:contentDescription="Daily Battery Timeline" />
+        android:scaleType="fitCenter"
+        android:contentDescription="Top Apps Usage Chart" />
 
     <TextView
         android:id="@+id/widget_top_app"

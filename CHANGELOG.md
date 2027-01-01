@@ -2,6 +2,16 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [2.0.6] - 2027-01-01
+
+### Changed
+- Switched project license to **GPL-3.0** and added a Privacy Policy (`PRIVACY.md`)
+- Redesigned Settings **Data // Storage** and **About // Project** sections with log storage details, a Clear confirmation dialog, and organized project links
+- Replaced resizable widgets with fixed preset sizes (`2×1`, `2×2`, `4×2` for both **Overview** and **Usage**) and added an app-wise top-apps usage chart on **Usage** widgets
+
+### Fixed
+- Fixed **Real-Time Recommendations** getting stuck mid-transition when switching tabs during auto-cycle
+
 ## [2.0.5] - 2026-12-30
 
 ### Changed

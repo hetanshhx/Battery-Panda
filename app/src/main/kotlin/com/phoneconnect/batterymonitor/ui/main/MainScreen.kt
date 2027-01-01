@@ -20,19 +20,14 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -68,7 +63,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -76,7 +70,6 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
@@ -105,7 +98,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -623,7 +615,7 @@ private fun OverallBatteryStatsTab(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Turn ON in the top-right corner for live power draw, estimated time remaining, and charging trend.",
+                                text = "Turn ON in the top-right corner for live power draw, Time to Full / Time Left, and charging trend.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = palette.textMuted
                             )
@@ -981,6 +973,11 @@ private fun RealtimeSuggestionsCard(tips: List<RealtimeTip>) {
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { currentTips.size.coerceAtLeast(1) })
 
     LaunchedEffect(Unit) {
+        if (pagerState.currentPageOffsetFraction != 0f && !pagerState.isScrollInProgress) {
+            pagerState.scrollToPage(
+                pagerState.currentPage.coerceIn(0, (currentTips.size - 1).coerceAtLeast(0))
+            )
+        }
         while (true) {
             delay(6_000L)
             val count = currentTips.size
