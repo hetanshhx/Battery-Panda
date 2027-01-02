@@ -131,13 +131,6 @@ class BatteryRepository(
             null
         }
 
-        val cycleCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val rawCycle = batteryIntent?.getIntExtra("android.os.extra.CYCLE_COUNT", -1) ?: -1
-            if (rawCycle >= 0) rawCycle else null
-        } else {
-            null
-        }
-
         val overrideMah = historyStore.settings.value.designCapacityOverrideMah
         val designMah = when {
             overrideMah > 500 -> overrideMah
@@ -215,7 +208,6 @@ class BatteryRepository(
             currentMa = liveCurrentMa,
             powerWatts = livePowerWatts,
             chargeCounterMah = chargeCounterMah,
-            cycleCount = cycleCount,
             trackedCycles = historyStore.trackedCycles,
             drainRatePercentPerHour = drainRate,
             estimatedTimeRemaining = eta,

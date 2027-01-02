@@ -77,21 +77,29 @@ class AppUsageRepository(private val context: Context) {
             }
             val fullLabel = fullDayFmt.format(cal.time)
 
-            val fresh = queryDaySummary(
-                startTime = startTime,
-                endTime = endTime,
-                dateKey = dateKey,
-                dayLabel = dayLabel,
-                fullDateLabel = fullLabel,
-                estimatedHourlyDrainMah = estimatedHourlyDrainMah,
-                estimatedBatteryCapacityMah = estimatedBatteryCapacityMah
-            )
-
-            if (fresh.apps.isNotEmpty() || daysAgo == 0) {
-                fresh
+            val cached = cachedByDate[dateKey]
+            if (daysAgo >= 1 && cached != null && cached.apps.isNotEmpty()) {
+                cached.copy(
+                    dayLabel = dayLabel,
+                    fullDateLabel = fullLabel,
+                    apps = cached.apps.map { item ->
+                        item.copy(icon = runCatching { pm.getApplicationIcon(item.packageName) }.getOrNull())
+                    }
+                )
             } else {
-                val cached = cachedByDate[dateKey]
-                if (cached != null) {
+                val fresh = queryDaySummary(
+                    startTime = startTime,
+                    endTime = endTime,
+                    dateKey = dateKey,
+                    dayLabel = dayLabel,
+                    fullDateLabel = fullLabel,
+                    estimatedHourlyDrainMah = estimatedHourlyDrainMah,
+                    estimatedBatteryCapacityMah = estimatedBatteryCapacityMah
+                )
+
+                if (fresh.apps.isNotEmpty() || daysAgo == 0) {
+                    fresh
+                } else if (cached != null) {
                     cached.copy(
                         dayLabel = dayLabel,
                         fullDateLabel = fullLabel,

@@ -54,10 +54,10 @@ android {
         signingConfig = releaseSigning
       }
     }
-    create("dev") {
+    create("debugD") {
       initWith(getByName("debug"))
       applicationIdSuffix = ".dev"
-      versionNameSuffix = "-dev"
+      versionNameSuffix = "-D"
       buildConfigField("boolean", "DEV_DIAGNOSTICS", "true")
       matchingFallbacks += listOf("debug")
     }

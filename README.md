@@ -22,7 +22,7 @@ Battery Panda (`com.batterypanda.app`) monitors battery health, live draw, watta
 
 ## Features
 
-- **Battery Overview:** Live battery percentage, **Time to Full / Time Left** (using a 24-hour circadian and screen-on/off model), charging/discharging **Rate** (`%/hr`), smoothed **Draw** (`mA`) and wattage (`W`), **Battery Health**, temperature, combined hardware + app-tracked cycles, auto-cycling **Real-Time Recommendations**, and a **Session Telemetry Log** graph.
+- **Battery Overview:** Live battery percentage, **Time to Full / Time Left** (using a 24-hour circadian and screen-on/off model), charging/discharging **Rate** (`%/hr`), smoothed **Draw** (`mA`) and wattage (`W`), **Battery Health**, temperature, app-tracked battery cycles, auto-cycling **Real-Time Recommendations**, and a **Session Telemetry Log** graph.
 - **Usage (7-Day History):** Daily screen-on time, wake-ups, Wi-Fi/Mobile data usage, per-app estimated battery percentage with **Battery Options & Tips**, and an expandable **Daily Timeline** (`All / Charging / Discharging`).
 - **Device Specifications:** Model, Android version, security patch, Processor, Graphics (GPU), Display, Battery, Internal Storage, and Memory (RAM) read from Android system APIs and translated via a bundled offline device and SoC catalog.
 - **Home-Screen Widgets:** Customizable **Compact**, **Overview**, and **Daily Usage** widgets with theme/colour options, dot-matrix indicator, and trend graphs.
@@ -64,7 +64,7 @@ Battery Panda does **not** request `INTERNET` permission—all battery data stay
 .\gradlew.bat assembleDebug
 
 # Side-by-side developer APK with local diagnostics (com.batterypanda.app.dev)
-.\gradlew.bat assembleDev
+.\gradlew.bat assembleDebugD
 
 # Unit tests & Lint
 .\gradlew.bat testDebugUnitTest lintDebug

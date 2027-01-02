@@ -32,11 +32,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 
 class BatteryMonitorService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val tickMutex = Mutex()
     private lateinit var historyStore: BatteryHistoryStore
     private lateinit var batteryRepository: BatteryRepository
     private var monitorJob: Job? = null
@@ -63,7 +66,11 @@ class BatteryMonitorService : Service() {
                 isCharging != lastNotifiedCharging ||
                 now - lastUpdateMillis >= minIntervalMs
             ) {
-                recordAndUpdateNotification(intent)
+                serviceScope.launch {
+                    tickMutex.withLock {
+                        recordAndUpdateNotification(intent)
+                    }
+                }
             }
         }
     }
@@ -91,6 +98,17 @@ class BatteryMonitorService : Service() {
                 return START_NOT_STICKY
             }
             lastNotificationKey = ""
+        }
+
+        if (intent?.action == ACTION_REFRESH_INTERVAL) {
+            if (!historyStore.settings.value.monitoringEnabled) {
+                isRunning = false
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            monitorJob?.cancel()
+            startPollingLoop()
+            return START_STICKY
         }
 
         isRunning = true
@@ -122,20 +140,26 @@ class BatteryMonitorService : Service() {
         }
 
         if (monitorJob?.isActive != true) {
-            monitorJob = serviceScope.launch {
-                while (isActive) {
-                    val intervalMs = historyStore.settings.value.samplingIntervalSec.coerceAtLeast(15) * 1000L
-                    delay(intervalMs)
-                    // Only poll when screen is on; when screen is off, ACTION_BATTERY_CHANGED
-                    // delivers all level/charging/temperature changes with zero polling wakeups.
-                    if (powerManager.isInteractive) {
+            startPollingLoop()
+        }
+
+        return START_STICKY
+    }
+
+    private fun startPollingLoop() {
+        monitorJob = serviceScope.launch {
+            while (isActive) {
+                val intervalMs = historyStore.settings.value.samplingIntervalSec.coerceAtLeast(15) * 1000L
+                delay(intervalMs)
+                // Only poll when screen is on; when screen is off, ACTION_BATTERY_CHANGED
+                // delivers all level/charging/temperature changes with zero polling wakeups.
+                if (powerManager.isInteractive) {
+                    tickMutex.withLock {
                         recordAndUpdateNotification(null)
                     }
                 }
             }
         }
-
-        return START_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -408,7 +432,7 @@ class BatteryMonitorService : Service() {
             "Battery Live Monitoring",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Shows live battery level, time remaining, and draw while Live Monitoring is active"
+            description = "Shows live battery level, time remaining & draw while Live Monitoring is active"
             setShowBadge(false)
         }
         manager.createNotificationChannel(channel)
@@ -454,6 +478,7 @@ class BatteryMonitorService : Service() {
         const val RESUME_NOTIFICATION_ID = 1004
         const val ACTION_STOP = "com.phoneconnect.batterymonitor.action.STOP_MONITOR"
         const val ACTION_REPOST_NOTIFICATION = "com.phoneconnect.batterymonitor.action.REPOST_NOTIFICATION"
+        const val ACTION_REFRESH_INTERVAL = "com.phoneconnect.batterymonitor.action.REFRESH_INTERVAL"
         const val EXTRA_RESUME_MONITORING = "extra_resume_monitoring"
         private const val SAMPLE_INTERVAL_MS = 60_000L
 
@@ -525,6 +550,17 @@ class BatteryMonitorService : Service() {
                 .addAction(0, "Start", startPendingIntent)
                 .build()
             runCatching { manager.notify(RESUME_NOTIFICATION_ID, notification) }
+        }
+
+        fun refreshInterval(context: Context) {
+            if (!isServiceActive(context)) {
+                start(context)
+                return
+            }
+            val intent = Intent(context, BatteryMonitorService::class.java).apply {
+                action = ACTION_REFRESH_INTERVAL
+            }
+            runCatching { context.startService(intent) }
         }
 
         fun stop(context: Context) {

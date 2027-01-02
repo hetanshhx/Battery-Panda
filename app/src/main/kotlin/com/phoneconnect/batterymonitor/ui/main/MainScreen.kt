@@ -65,6 +65,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -172,7 +173,9 @@ fun MainScreen(viewModel: MainScreenViewModel) {
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.refreshUsageStats()
+        if (pagerState.currentPage == 1) {
+            viewModel.refreshUsageStats()
+        }
     }
 
     var pendingOnboardingEnable by remember { mutableStateOf(false) }
@@ -218,10 +221,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
         coroutineScope.launch {
             pagerState.animateScrollToPage(
                 page = clamped,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
+                animationSpec = tween(durationMillis = 160)
             )
         }
     }
@@ -279,7 +279,7 @@ fun MainScreen(viewModel: MainScreenViewModel) {
 
                 HorizontalPager(
                     state = pagerState,
-                    beyondViewportPageCount = 1,
+                    beyondViewportPageCount = 3,
                     modifier = Modifier.weight(1f)
                 ) { page ->
                     when (page) {
@@ -385,14 +385,27 @@ private fun NothingTopBar(
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column {
-                Text(
-                    text = "BATTERY PANDA",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
-                    color = palette.textPrimary
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "BATTERY PANDA",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        color = palette.textPrimary
+                    )
+                    if (com.phoneconnect.batterymonitor.BuildConfig.DEV_DIAGNOSTICS) {
+                        Icon(
+                            imageVector = Icons.Rounded.Build,
+                            contentDescription = "Developer Build",
+                            tint = palette.accent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
                 Text(
                     text = if (monitoringActive) "TELEMETRY // LIVE" else "TELEMETRY // STANDBY",
                     style = MaterialTheme.typography.labelSmall,
@@ -615,7 +628,7 @@ private fun OverallBatteryStatsTab(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Turn ON in the top-right corner for live power draw, Time to Full / Time Left, and charging trend.",
+                                text = "Turn ON in the top-right corner for live power draw, Time to Full / Time Left & charging trend.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = palette.textMuted
                             )
@@ -691,11 +704,10 @@ private fun OverallBatteryStatsTab(
                         onClick = { activeDetailSection = StatsDetailSection.TEMPERATURE },
                         modifier = Modifier.weight(1f)
                     )
-                    val combinedCycles = (snapshot.cycleCount?.takeIf { it > 0 } ?: 0).toFloat() + snapshot.trackedCycles
                     NothingMetricTile(
                         icon = Icons.Rounded.Replay,
                         label = "CYCLES",
-                        value = String.format(Locale.US, "%.2f Cycles", combinedCycles),
+                        value = String.format(Locale.US, "%.2f Cycles", snapshot.trackedCycles),
                         detail = "${snapshot.sessionCount} tracked sessions",
                         onClick = { activeDetailSection = StatsDetailSection.CYCLES_CAPACITY },
                         modifier = Modifier.weight(1f)
@@ -805,7 +817,7 @@ private fun buildRealtimeBatteryTips(
         urgentTips.add(
             RealtimeTip(
                 title = "Battery Is Running Warm",
-                description = "Heat accelerates long-term battery wear. Remove thick cases while charging and avoid heavy gaming until it cools down."
+                description = "Heat accelerates long-term battery wear. Remove thick cases while charging & avoid heavy gaming until it cools down."
             )
         )
     }
@@ -885,7 +897,7 @@ private fun buildRealtimeBatteryTips(
         contextualTips.add(
             RealtimeTip(
                 title = "Near Full Charge (${snapshot.level}%)",
-                description = "Unplugging around 80%–90% for daily use reduces chemical stress and helps preserve battery capacity over time."
+                description = "Unplugging around 80%–90% for daily use reduces chemical stress & helps preserve battery capacity over time."
             )
         )
     }
@@ -913,7 +925,7 @@ private fun buildRealtimeBatteryTips(
 
     val generalPool = listOf(
         RealtimeTip(
-            title = "Keep Charge Between 20% and 80%",
+            title = "Keep Charge Between 20% & 80%",
             description = "Partial charge cycles put much less chemical stress on lithium-ion cells than frequent 0% to 100% cycles."
         ),
         RealtimeTip(
@@ -956,7 +968,7 @@ private fun buildRealtimeBatteryTips(
         ),
         RealtimeTip(
             title = "Use Battery Saver Below 20%",
-            description = "Enabling Battery Saver under 20% limits background sync and extends remaining runtime when you need it."
+            description = "Enabling Battery Saver under 20% limits background sync & extends remaining runtime when you need it."
         )
     )
 
@@ -1129,9 +1141,9 @@ private fun StatsDetailDialog(
                 }
             }
             recommendations = listOf(
-                "For daily use, keeping charge between 20% and 80% reduces long-term battery aging.",
+                "For daily use, keeping charge between 20% & 80% reduces long-term battery aging.",
                 "Avoid heavy gaming or video calls while charging to keep battery heat low.",
-                "Use a certified charger and cable to maintain stable voltage."
+                "Use a certified charger & cable to maintain stable voltage."
             )
         }
         StatsDetailSection.HEALTH -> {
@@ -1152,18 +1164,18 @@ private fun StatsDetailDialog(
                 )
             } else {
                 listOf(
-                    "Charging between 20% and 80% helps slow down natural capacity degradation.",
+                    "Charging between 20% & 80% helps slow down natural capacity degradation.",
                     "Recalibrate naturally by letting a 10%+ session complete every few weeks."
                 )
             }
         }
         StatsDetailSection.LIVE_DRAW -> {
             title = "REAL-TIME DRAW"
-            accuracyNote = "Rate and Time to Full / Time Left are estimated from recent logged samples and live draw; brief power spikes or screen-on/off transitions can cause short-term fluctuations."
+            accuracyNote = "Rate & Time to Full / Time Left are estimated from recent logged samples & live draw; brief power spikes or screen-on/off transitions can cause short-term fluctuations."
             summary = if (snapshot.isCharging) {
                 "Shows real-time electrical power flowing into your battery from the ${snapshot.plugTypeLabel} source."
             } else {
-                "Shows real-time electrical draw and wattage being used by your phone."
+                "Shows real-time electrical draw & wattage being used by your phone."
             }
             val rateLabel = if (snapshot.isCharging) "CHARGING RATE" else "DISCHARGE RATE"
             val timeLabel = if (snapshot.isCharging) "TIME TO FULL" else "TIME LEFT"
@@ -1180,11 +1192,11 @@ private fun StatsDetailDialog(
             recommendations = if (snapshot.isCharging) {
                 listOf(
                     "Charging slows down naturally above 80% to protect the battery from excess heat.",
-                    "Wired AC charging runs cooler and faster than wireless charging."
+                    "Wired AC charging runs cooler & faster than wireless charging."
                 )
             } else {
                 listOf(
-                    "Lowering screen brightness and switching off 5G when signal is weak reduces active draw.",
+                    "Lowering screen brightness & switching off 5G when signal is weak reduces active draw.",
                     "If idle draw stays high, inspect background apps in the Usage tab."
                 )
             }
@@ -1194,29 +1206,25 @@ private fun StatsDetailDialog(
             val maxSafe = formatTemperature(35f, settings.temperatureUnit)
             val warnHigh = formatTemperature(40f, settings.temperatureUnit)
             title = "TEMPERATURE & CHEMISTRY"
-            summary = "Lithium-ion batteries perform best between $minSafe and $maxSafe."
-            accuracyNote = "Battery temperature is read from your device's internal thermistor sensor. Readings can run slightly warmer during fast charging or heavy CPU/GPU load and may lag ambient air temperature by a few minutes."
+            summary = "Lithium-ion batteries perform best between $minSafe & $maxSafe."
+            accuracyNote = "Battery temperature is read from your device's internal thermistor sensor. Readings can run slightly warmer during fast charging or heavy CPU/GPU load & may lag ambient air temperature by a few minutes."
             rows = listOf(
                 "CURRENT TEMPERATURE" to tempText,
                 "SAFE RANGE" to "$minSafe – $maxSafe",
                 "BATTERY CHEMISTRY" to snapshot.technology
             )
             recommendations = listOf(
-                "If temperature rises above $warnHigh, pause intensive apps and remove thick cases while charging.",
+                "If temperature rises above $warnHigh, pause intensive apps & remove thick cases while charging.",
                 "Never leave your phone in direct sunlight or inside a parked car."
             )
         }
         StatsDetailSection.CYCLES_CAPACITY -> {
             title = "CHARGE & DISCHARGE CYCLES"
-            summary = "Combines Android's hardware cycle counter (when available) with cycles tracked from Battery Panda's logs."
-            accuracyNote = "App-tracked cycles are calculated from discharge % recorded while Live Monitoring is active. Only logged discharge segments are counted."
-            val hwCycles = snapshot.cycleCount?.takeIf { it > 0 } ?: 0
-            val combinedCycles = hwCycles.toFloat() + snapshot.trackedCycles
+            summary = "Tracks partial & full discharge cycles from Battery Panda's logs."
+            accuracyNote = "Cycles count logged discharge % while Live Monitoring is active.\nTracked sessions record 10%+ charge or discharge sessions."
             rows = listOf(
-                "COMBINED CYCLES" to String.format(Locale.US, "%.2f Cycles", combinedCycles),
-                "HARDWARE CYCLES (ANDROID)" to (if (hwCycles > 0) "$hwCycles Cycles" else "Not reported / 0"),
-                "APP-TRACKED CYCLES" to String.format(Locale.US, "%.2f Cycles", snapshot.trackedCycles),
-                "TRACKED SESSIONS" to "${snapshot.sessionCount} (10%+ sessions)",
+                "BATTERY CYCLES" to String.format(Locale.US, "%.2f Cycles", snapshot.trackedCycles),
+                "TRACKED SESSIONS" to "${snapshot.sessionCount}",
                 "REMAINING CAPACITY" to (snapshot.chargeCounterMah?.let { "$it mAh" } ?: "Unavailable")
             )
             recommendations = listOf(
@@ -1317,7 +1325,7 @@ private fun StatsDetailDialog(
                             border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
+                            Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
                                     text = "ACCURACY NOTE",
                                     style = MaterialTheme.typography.labelSmall,
@@ -1325,10 +1333,11 @@ private fun StatsDetailDialog(
                                     fontWeight = FontWeight.Bold,
                                     color = palette.accent
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = note,
                                     style = MaterialTheme.typography.bodySmall,
+                                    lineHeight = 18.sp,
                                     color = palette.textMuted
                                 )
                             }
@@ -1530,15 +1539,15 @@ private fun PandaFactsEasterEggDialog(onDismiss: () -> Unit) {
             "Newborn panda cubs are tiny: about the size of a stick of butter (roughly 100 grams), 1/900th their mother's weight.",
             "Giant pandas do not hibernate like other bears; instead, they move to lower, warmer elevations in winter.",
             "A group of pandas is playfully called an 'embarrassment' of pandas.",
-            "Giant pandas are great climbers and can also swim comfortably.",
+            "Giant pandas are great climbers & can also swim comfortably.",
             "Unlike many bears, giant pandas have vertical slit pupils—similar to domestic cats—helping them see in dim forests.",
-            "Panda cubs are born completely pink, blind, and hairless, developing their iconic black-and-white markings after a few weeks.",
+            "Panda cubs are born completely pink, blind & hairless, developing their iconic black-&-white markings after a few weeks.",
             "Wild giant pandas live exclusively in the misty bamboo forests of central China's mountain ranges.",
-            "Pandas have 42 teeth with extra-large molars and strong jaw muscles built specifically for crushing tough bamboo.",
+            "Pandas have 42 teeth with extra-large molars & strong jaw muscles built specifically for crushing tough bamboo.",
             "Every giant panda's facial markings are slightly unique, almost like a natural fingerprint.",
-            "Giant pandas can peel and eat a bamboo shoot in under 40 seconds.",
+            "Giant pandas can peel & eat a bamboo shoot in under 40 seconds.",
             "A giant panda's thick, wooly coat keeps it warm in damp, snowy mountain forests.",
-            "Giant pandas communicate through 11 distinct vocalizations, including bleats, honks, and barks.",
+            "Giant pandas communicate through 11 distinct vocalizations, including bleats, honks & barks.",
             "Because bamboo is low in nutrients, pandas rest for several hours between meals to conserve energy."
         )
         val allPhotos = listOf(
@@ -1772,7 +1781,7 @@ private fun BatteryUsageTab(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Grant Usage Access in Android Settings to view daily Screen-On Time, app battery estimates, and data usage for the last 7 days.",
+                        text = "Grant Usage Access in Android Settings to view daily Screen-On Time, app battery estimates & data usage for the last 7 days.",
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.textMuted
                     )
@@ -2272,7 +2281,7 @@ private fun AppBatteryOptionsDialog(
     val palette = LocalNothingPalette.current
     val tips = buildList {
         if (item.backgroundServiceTimeMs >= 10 * 60_000L) {
-            add("This app ran in the background for ${formatDuration(item.backgroundServiceTimeMs)}. Open App Settings → Battery and set it to Restricted to stop unnecessary background drain.")
+            add("This app ran in the background for ${formatDuration(item.backgroundServiceTimeMs)}. Open App Settings → Battery & set it to Restricted to stop unnecessary background drain.")
         } else {
             add("In App Settings → Battery, choose 'Optimized' or 'Restricted' if you don't need instant background notifications from ${item.appName}.")
         }
@@ -2459,7 +2468,7 @@ private fun FirstLaunchOnboardingDialog(
                     SetupStepCard(
                         step = "01",
                         title = "LIVE MONITORING",
-                        description = "Collects live draw (mA), wattage, and charge/discharge sessions. Battery Health % stays PENDING until a >=10% session is recorded.",
+                        description = "Collects live draw (mA), wattage & charge/discharge sessions. Battery Health % stays PENDING until a >=10% session is recorded.",
                         actionLabel = null,
                         completed = false,
                         onAction = {}
@@ -2475,7 +2484,7 @@ private fun FirstLaunchOnboardingDialog(
                     SetupStepCard(
                         step = "03",
                         title = "ALERTS & DUAL-CELL BATTERIES",
-                        description = "Charge Alarm (90%) and Thermal Warning (42°C) are ON by default. If your phone uses a 2-cell fast-charging battery and readings look halved, enable Dual-Cell Battery in Settings.",
+                        description = "Charge Alarm (90%) & Thermal Warning (42°C) are ON by default. If your phone uses a 2-cell fast-charging battery & readings look halved, enable Dual-Cell Battery in Settings.",
                         actionLabel = null,
                         completed = false,
                         onAction = {}
@@ -2910,7 +2919,7 @@ private fun DeviceSpecsTab(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = buildString {
-                            append("In order to maintain Battery Panda's offline policy with zero internet permissions, hardware specs are read live from Android system APIs and device/chip codes are translated using a bundled offline catalog. Newly released devices not yet in the offline catalog fall back to their raw system model or chip code.")
+                            append("In order to maintain Battery Panda's offline policy with zero internet permissions, hardware specs are read live from Android system APIs & device/chip codes are translated using a bundled offline catalog. Newly released devices not yet in the offline catalog fall back to their raw system model or chip code.")
                             if (hardware.dualCellHintText != null && !settings.dualCellBattery) {
                                 append("\n\nTip: ${hardware.dualCellHintText} Enable Dual-Cell (2x) in Settings if battery capacity reads ~50%.")
                             }

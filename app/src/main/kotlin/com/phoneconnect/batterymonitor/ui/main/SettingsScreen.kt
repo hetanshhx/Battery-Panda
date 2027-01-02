@@ -286,11 +286,7 @@ fun SettingsTab(
                     NothingSwitchRow(
                         icon = Icons.Rounded.Sensors,
                         title = "Live Monitoring",
-                        subtitle = if (settings.monitoringEnabled) {
-                            "ON • Live draw, wattage, time left & sessions are tracked"
-                        } else {
-                            "OFF • Live draw, wattage, time left & sessions are not tracked"
-                        },
+                        subtitle = "Track live draw, wattage, time left & sessions",
                         checked = settings.monitoringEnabled,
                         onCheckedChange = onToggleMonitoring
                     )
@@ -590,7 +586,7 @@ fun SettingsTab(
                     NothingSwitchRow(
                         icon = Icons.Rounded.BatteryChargingFull,
                         title = "Dual-Cell Battery (2x)",
-                        subtitle = "Doubles draw (mA) and charge counter (mAh) for phones with 2-cell fast-charging batteries",
+                        subtitle = "Doubles draw (mA) & charge counter (mAh) for phones with 2-cell fast-charging batteries",
                         checked = settings.dualCellBattery,
                         onCheckedChange = onSetDualCellBattery
                     )
@@ -681,7 +677,7 @@ fun SettingsTab(
                     SettingsActionRow(
                         icon = Icons.Rounded.Calculate,
                         title = "TELEMETRY CALCULATION",
-                        subtitle = "Formulas and local data sources",
+                        subtitle = "Formulas & local data sources",
                         trailingIcon = Icons.Rounded.ChevronRight,
                         onClick = { showMethodologyDialog = true }
                     )
@@ -761,7 +757,7 @@ fun SettingsTab(
                     SettingsActionRow(
                         icon = Icons.Rounded.Info,
                         title = "ABOUT",
-                        subtitle = "App info, license and links",
+                        subtitle = "App info, license & links",
                         trailingIcon = Icons.Rounded.ChevronRight,
                         onClick = { showAboutDialog = true }
                     )
@@ -890,7 +886,7 @@ private fun IconRestartDialog(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "The app theme and in-app icons are updated. Updating the home screen launcher icon requires restarting the app.",
+                    text = "The app theme & in-app icons are updated. Updating the home screen launcher icon requires restarting the app.",
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textMuted
                 )
@@ -1135,7 +1131,7 @@ private fun ClearLogsConfirmDialog(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "This will permanently delete $sampleCount stored samples ($logsSizeLabel) and reset your session telemetry graph.",
+                    text = "This will permanently delete $sampleCount stored samples ($logsSizeLabel) & reset your session telemetry graph.",
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textMuted
                 )
@@ -1200,23 +1196,23 @@ private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
                 ) {
                     MethodologyBlock(
                         title = "1. BATTERY HEALTH & DUAL-CELL",
-                        body = "Measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, Estimated Full Capacity = (Delta mAh / Delta %) × 100, compared to your Design Capacity (recording one refined estimate per session). When Dual-Cell (2x) is enabled, draw, charge-counter, and auto-detected design capacity are doubled to reflect both cells."
+                        body = "Measures real charge/discharge sessions. Once a contiguous session spans >= 10% battery level with valid charge-counter readings, Estimated Full Capacity = (Delta mAh / Delta %) × 100, compared to your Design Capacity (recording one refined estimate per session). When Dual-Cell (2x) is enabled, draw, charge-counter & auto-detected design capacity are doubled to reflect both cells."
                     )
                     MethodologyBlock(
                         title = "2. LIVE POWER, RATE & TIME LEFT",
-                        body = "Active when Live Monitoring is ON. Blends average and instantaneous draw (mA) with voltage (V) for Power = |Draw(A)| × Voltage(V). Time to Full uses Android's fuel-gauge estimate or ccMah session rate with >80% CV taper; Time Left blends your current ccMah session with your 24-hour circadian and screen-on/off usage pattern."
+                        body = "Active when Live Monitoring is ON. Blends average & instantaneous draw (mA) with voltage (V) for Power = |Draw(A)| × Voltage(V). Time to Full uses Android's fuel-gauge estimate or ccMah session rate with >80% CV taper; Time Left blends your current ccMah session with your 24-hour circadian & screen-on/off usage pattern."
                     )
                     MethodologyBlock(
                         title = "3. BATTERY CYCLES",
-                        body = "Combines Android's hardware cycle counter (when reported by your device) with app-tracked discharge accumulation (Total Discharged % / 100), so partial charges and discharges count accurately."
+                        body = "Tracks partial & full discharge cycles from app-tracked discharge accumulation (Total Discharged % / 100) while Live Monitoring is active."
                     )
                     MethodologyBlock(
                         title = "4. SCREEN-ON TIME & WAKE-UPS",
-                        body = "Queries Android UsageStatsManager events over the last 7 days. Screen-On Time pairs interactive/non-interactive screen events; per-app foreground time and wake-ups are derived from activity resume/pause events."
+                        body = "Queries Android UsageStatsManager events over the last 7 days. Screen-On Time pairs interactive/non-interactive screen events; per-app foreground time & wake-ups are derived from activity resume/pause events."
                     )
                     MethodologyBlock(
                         title = "5. DATA & PER-APP BATTERY %",
-                        body = "Reads Wi-Fi and Mobile data via NetworkStatsManager. Per-app battery estimates weight exact foreground time against a consistent active-drain baseline."
+                        body = "Reads Wi-Fi & Mobile data via NetworkStatsManager. Per-app battery estimates weight exact foreground time against a consistent active-drain baseline."
                     )
                     MethodologyBlock(
                         title = "6. LOCAL LOGGING",
@@ -1224,7 +1220,7 @@ private fun TelemetryMethodologyDialog(onDismiss: () -> Unit) {
                     )
                     MethodologyBlock(
                         title = "7. OFFLINE DEVICE CATALOG",
-                        body = "Hardware specs are read live from Android system APIs, while model and SoC part codes are translated offline via the bundled device and processor catalogs."
+                        body = "Hardware specs are read live from Android system APIs, while model & SoC part codes are translated offline via the bundled device & processor catalogs."
                     )
                 }
 

@@ -154,9 +154,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
     fun setSamplingIntervalSec(seconds: Int) {
         historyStore.updateSettings { it.copy(samplingIntervalSec = seconds) }
         if (historyStore.settings.value.monitoringEnabled) {
-            val app = getApplication<Application>()
-            BatteryMonitorService.stop(app)
-            BatteryMonitorService.start(app)
+            BatteryMonitorService.refreshInterval(getApplication())
         }
     }
 
@@ -206,7 +204,7 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
         val now = System.currentTimeMillis()
         if (!force &&
             dailyUsageSummaries.value.isNotEmpty() &&
-            now - lastUsageRefreshMillis < 30_000L
+            now - lastUsageRefreshMillis < 60_000L
         ) {
             return
         }

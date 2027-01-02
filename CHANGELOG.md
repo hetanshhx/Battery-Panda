@@ -2,10 +2,22 @@
 
 All notable changes to **Battery Panda** will be documented in this file.
 
+## [2.0.7] - 2027-01-02
+
+### Changed
+- Dispatched Live Monitoring broadcast ticks and widget updates off the main thread for smoother performance
+- Cached past-day usage stats and added a 60s refresh cooldown to reduce redundant background queries
+- Removed unreliable Android hardware cycle reporting and standardized on app-tracked **Battery Cycles**
+- Improved tab-switching fluidity and UI polish across Overview and Settings
+
+### Fixed
+- Fixed a `ForegroundServiceDidNotStartInTimeException` crash when changing the **Sampling Interval** repeatedly
+
 ## [2.0.6] - 2027-01-01
 
 ### Changed
 - Switched project license to **GPL-3.0** and added a Privacy Policy (`PRIVACY.md`)
+- Updated the bundled offline device catalog (`device_models.tsv`) with 34 new 2025–2026 Android models
 - Redesigned Settings **Data // Storage** and **About // Project** sections with log storage details, a Clear confirmation dialog, and organized project links
 - Replaced resizable widgets with fixed preset sizes (`2×1`, `2×2`, `4×2` for both **Overview** and **Usage**) and added an app-wise top-apps usage chart on **Usage** widgets
 

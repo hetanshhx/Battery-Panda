@@ -206,7 +206,7 @@ object BatteryWidgetUpdater {
         val snapshot = repo.readSnapshot()
         val tempUnit = store.settings.value.temperatureUnit
         val recentSamples = store.samples.value.takeLast(48)
-        val combinedCycles = (snapshot.cycleCount?.takeIf { it > 0 } ?: 0).toFloat() + snapshot.trackedCycles
+        val trackedCycles = snapshot.trackedCycles
 
         for (id in ids) {
             val wPrefs = WidgetPrefs.load(context, id)
@@ -250,7 +250,7 @@ object BatteryWidgetUpdater {
                     val healthStr = snapshot.healthPercent?.let { "HEALTH: $it%" } ?: "HEALTH: --"
                     setTextViewText(R.id.widget_metric_1, healthStr)
                     setTextViewText(R.id.widget_metric_2, "TEMP: ${formatTemp(snapshot.temperatureCelsius, tempUnit)}")
-                    setTextViewText(R.id.widget_metric_3, String.format(Locale.US, "CYC: %.2f", combinedCycles))
+                    setTextViewText(R.id.widget_metric_3, String.format(Locale.US, "CYC: %.2f", trackedCycles))
                 }
 
                 setImageViewBitmap(

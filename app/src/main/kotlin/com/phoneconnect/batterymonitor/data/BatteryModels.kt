@@ -97,7 +97,6 @@ data class BatterySnapshot(
     val currentMa: Int? = null,
     val powerWatts: Float? = null,
     val chargeCounterMah: Int? = null,
-    val cycleCount: Int? = null,
     val trackedCycles: Float = 0f,
     val drainRatePercentPerHour: Float? = null,
     val estimatedTimeRemaining: String? = null,
